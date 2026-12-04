@@ -1,11 +1,10 @@
-use reqwest::Request;
 use serde::de::DeserializeOwned;
 use std::time::Duration;
 
 use super::query::QueryPairs;
 use crate::{
     error::{Error, Result},
-    http_client::response::Response,
+    http_client::{response::Response, snippet_of},
 };
 
 #[derive(Debug, Clone)]
@@ -66,21 +65,19 @@ impl HttpClient {
             .map_err(|e| self.map_transport_err(e, path))?;
 
         let status = response.status();
-        if !status.is_success() {
-            return Err(Error::Http {
-                path: path.to_owned(),
-                status: Some(status.as_u16()),
-                detail: None,
-            });
-        }
+
         let body = response
             .text()
             .await
             .map_err(|e| self.map_transport_err(e, path))?;
 
-        // if let Some(sink) = &self.capture {
-        //     let _ = sink.record(path, url.query(), status.as_u16(), &body);
-        // }
+        if !status.is_success() {
+            return Err(Error::Http {
+                path: path.to_owned(),
+                status: Some(status.as_u16()),
+                detail: Some(snippet_of(&body)),
+            });
+        }
 
         Response::<T>::parse(&body, path, status.as_u16())
     }

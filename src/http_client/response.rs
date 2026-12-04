@@ -38,13 +38,14 @@ impl<T> Response<T> {
                 snippet: snippet_of(body),
             })?;
 
-        Self::from_value(value, path, status)
+        Self::from_value(value, path, status, body)
     }
 
     pub(crate) fn from_value(
         value: serde_json::Value,
         path: &str,
         status: u16,
+        body: &str,
     ) -> Result<Self, Error>
     where
         T: serde::de::DeserializeOwned,
@@ -53,7 +54,7 @@ impl<T> Response<T> {
             path: path.to_owned(),
             status,
             source,
-            snippet: String::new(),
+            snippet: snippet_of(body),
         })?;
 
         let Some(serde_json::Value::Number(code_num)) = raw.code else {
@@ -74,7 +75,7 @@ impl<T> Response<T> {
                 path: path.to_owned(),
                 status,
                 source,
-                snippet: String::new(),
+                snippet: snippet_of(body),
             })?),
         };
 

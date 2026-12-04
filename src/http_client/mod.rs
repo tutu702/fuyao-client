@@ -2,7 +2,7 @@ pub(crate) mod client;
 pub(crate) mod query;
 pub(crate) mod response;
 
-pub(crate) use query::QueryPairs;
+pub(crate) use query::{QueryPairs, QueryValue};
 
 /// 官方服务基地址。
 pub(crate) const DEFAULT_BASE_URL: &str = "https://fuyao.aicubes.cn";

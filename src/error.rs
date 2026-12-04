@@ -7,6 +7,9 @@ pub enum Error {
     #[error("invalid client config: {0}")]
     InvalidConfig(String),
 
+    #[error("{context}: {reason}")]
+    InvalidRequest { context: String, reason: String },
+
     #[error("[{path}] fuyao API error {code}: {} (request_id={})",
             message.as_deref().unwrap_or("<none>"),
             request_id.as_deref().unwrap_or("<missing>"))]
@@ -49,6 +52,59 @@ pub enum Error {
     MalformedResponse { path: String },
 }
 
+impl Error {
+    #[must_use]
+    pub fn is_retryable(&self) -> bool {
+        match self {
+            Self::Timeout { .. } | Self::Connect { .. } => true,
+            Self::Api { code, .. } => code.is_retryable(),
+            _ => false,
+        }
+    }
+
+    #[must_use]
+    pub fn request_id(&self) -> Option<&str> {
+        match self {
+            Self::Api { request_id, .. } => request_id.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// 出错请求的路径。
+    #[must_use]
+    pub fn path(&self) -> Option<&str> {
+        match self {
+            Self::Api { path, .. }
+            | Self::Http { path, .. }
+            | Self::Timeout { path, .. }
+            | Self::Connect { path, .. }
+            | Self::Decode { path, .. }
+            | Self::EmptyData { path }
+            | Self::MalformedResponse { path } => Some(path),
+            Self::InvalidConfig(_) | Self::InvalidRequest { .. } => None,
+        }
+    }
+
+    #[must_use]
+    pub fn response_snippet(&self) -> Option<&str> {
+        match self {
+            Self::Decode { snippet, .. } if !snippet.is_empty() => Some(snippet),
+            Self::Http {
+                detail: Some(detail),
+                ..
+            } if !detail.is_empty() => Some(detail),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn invalid(context: &str, reason: impl Into<String>) -> Self {
+        Self::InvalidRequest {
+            context: (*context).to_owned(),
+            reason: reason.into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(transparent)]
 pub struct ErrorCode(pub i32);
@@ -83,6 +139,11 @@ impl ErrorCode {
     pub const UPSTREAM_TIMEOUT: Self = Self(5002);
     /// `5003` 数据源不可用
     pub const UPSTREAM_UNAVAILABLE: Self = Self(5003);
+
+    #[must_use]
+    pub fn is_retryable(self) -> bool {
+        matches!(self.0, 4001 | 5001 | 5002 | 5003)
+    }
 }
 
 impl std::fmt::Display for ErrorCode {
