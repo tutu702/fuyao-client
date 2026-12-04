@@ -1,0 +1,108 @@
+use std::{sync::Arc, time::Duration};
+
+use url::Url;
+
+use crate::{
+    error::{Error, Result},
+    http_client::{DEFAULT_BASE_URL, DEFAULT_TIMEOUT, client::HttpClient},
+};
+
+#[derive(Debug, Clone)]
+pub struct FuyaoClient {
+    http: Arc<HttpClient>,
+}
+
+impl FuyaoClient {
+    pub fn new(api_key: impl Into<String>) -> Result<Self> {
+        Self::builder(api_key).build()
+    }
+
+    #[must_use]
+    pub fn builder(api_key: impl Into<String>) -> ClientBuilder {
+        ClientBuilder::new(api_key)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ClientBuilder {
+    api_key: String,
+    base_url: String,
+    timeout: Duration,
+    interval: Duration,
+    reqwest_client: Option<reqwest::Client>,
+}
+
+impl ClientBuilder {
+    pub fn new(api_key: impl Into<String>) -> Self {
+        Self {
+            api_key: api_key.into(),
+            base_url: DEFAULT_BASE_URL.to_owned(),
+            timeout: DEFAULT_TIMEOUT,
+            interval: Duration::ZERO,
+            reqwest_client: None,
+        }
+    }
+
+    #[must_use]
+    pub fn base_url(mut self, url: impl Into<String>) -> Self {
+        self.base_url = url.into();
+        self
+    }
+
+    #[must_use]
+    pub fn timeout(mut self, d: Duration) -> Self {
+        self.timeout = d;
+        self
+    }
+
+    #[must_use]
+    pub fn interval(mut self, d: Duration) -> Self {
+        self.interval = d;
+        self
+    }
+
+    pub fn build(self) -> Result<FuyaoClient> {
+        if self.api_key.trim().is_empty() {
+            return Err(Error::InvalidConfig(
+                "apiKey is required and must not be empty".into(),
+            ));
+        }
+
+        if self.timeout.is_zero() {
+            return Err(Error::InvalidConfig("timeout must be non-zero".into()));
+        }
+
+        let trimmed = self.base_url.trim_end_matches('/');
+        if trimmed.is_empty() {
+            return Err(Error::InvalidConfig(
+                "baseUrl must be a non-empty string".into(),
+            ));
+        }
+
+        let mut parsed = Url::parse(trimmed)
+            .map_err(|e| Error::InvalidConfig(format!("baseUrl is not a valid URL: {e}")))?;
+
+        if !matches!(parsed.scheme(), "http" | "https") {
+            return Err(Error::InvalidConfig(format!(
+                "baseUrl scheme must be http or https, got {:?}",
+                parsed.scheme()
+            )));
+        }
+
+        if parsed.path() == "" {
+            parsed.set_path("/");
+        }
+
+        let http = match self.reqwest_client {
+            Some(c) => c,
+            None => reqwest::Client::builder()
+                .connect_timeout(self.timeout.min(Duration::from_secs(10)))
+                .build()
+                .map_err(|e| Error::InvalidConfig(format!("failed to build HTTP client: {e}")))?,
+        };
+
+        Ok(FuyaoClient {
+            http: Arc::new(HttpClient::new(http, parsed, self.api_key, self.timeout)),
+        })
+    }
+}
