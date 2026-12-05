@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
-use crate::ThsCode;
 use crate::error::{Error, Result};
 use crate::http_client::QueryPairs;
 use crate::http_client::client::HttpClient;
-use crate::types::{CodeList, PriceSnapshotData};
+use crate::types::{
+    AdjustMode, CodeList, Interval, PriceHistoricalData, PriceSnapshotData, ThsCode, TimestampMs,
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct SnapshotParams {
@@ -61,6 +62,70 @@ impl SnapshotParams {
 }
 
 #[derive(Debug, Clone)]
+pub struct HistoricalParams {
+    thscode: ThsCode,
+    interval: Interval,
+    start: TimestampMs,
+    end: TimestampMs,
+    adjust: Option<AdjustMode>,
+    offset: Option<u64>,
+}
+
+impl HistoricalParams {
+    pub fn new(thscode: ThsCode, start: TimestampMs, end: TimestampMs) -> Result<Self> {
+        if end < start {
+            return Err(Error::invalid("prices.historical", "end must be >= start"));
+        }
+
+        Ok(Self {
+            thscode,
+            interval: Interval::default(),
+            start,
+            end,
+            adjust: None,
+            offset: None,
+        })
+    }
+
+    #[must_use]
+    pub fn with_interval(mut self, interval: Interval) -> Self {
+        self.interval = interval;
+        self
+    }
+
+    #[must_use]
+    pub fn with_adjust(mut self, adjust: AdjustMode) -> Self {
+        self.adjust = Some(adjust);
+        self
+    }
+
+    #[must_use]
+    pub fn with_offset(mut self, offset: u64) -> Self {
+        self.offset = Some(offset);
+        self
+    }
+
+    fn thscode_ref(&self) -> &ThsCode {
+        &self.thscode
+    }
+    fn interval_ref(&self) -> &Interval {
+        &self.interval
+    }
+    fn start_ref(&self) -> &TimestampMs {
+        &self.start
+    }
+    fn end_ref(&self) -> &TimestampMs {
+        &self.end
+    }
+    fn adjust_ref(&self) -> Option<&AdjustMode> {
+        self.adjust.as_ref()
+    }
+    fn offset_ref(&self) -> Option<&u64> {
+        self.offset.as_ref()
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct PricesResource {
     http: Arc<HttpClient>,
 }
@@ -88,5 +153,21 @@ impl PricesResource {
         q.push_opt_ref("offset", params.offset_ref());
 
         self.http.get("/api/a-share/prices/snapshot", &q).await
+    }
+
+    /// 单只标的的历史 K 线。
+    ///
+    /// `GET /api/a-share/prices/historical`
+    ///
+    pub async fn historical(&self, params: &HistoricalParams) -> Result<PriceHistoricalData> {
+        let mut q = QueryPairs::new();
+        q.push("thscode", &params.thscode_ref());
+        q.push("interval", &params.interval_ref());
+        q.push("start", &params.start_ref());
+        q.push("end", &params.end_ref());
+        q.push_opt_ref("adjust", params.adjust_ref());
+        q.push_opt_ref("offset", params.offset_ref());
+
+        self.http.get("/api/a-share/prices/historical", &q).await
     }
 }

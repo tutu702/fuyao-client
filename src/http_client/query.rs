@@ -107,3 +107,9 @@ impl QueryValue for &str {
         (*self).to_owned()
     }
 }
+
+impl<T: QueryValue> QueryValue for &T {
+    fn to_query_string(&self) -> String {
+        (*self).to_query_string()
+    }
+}

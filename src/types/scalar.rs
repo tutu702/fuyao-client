@@ -105,6 +105,12 @@ impl crate::http_client::QueryValue for CodeList {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TimestampMs(i64);
 
+impl crate::http_client::QueryValue for TimestampMs {
+    fn to_query_string(&self) -> String {
+        self.0.to_string()
+    }
+}
+
 impl serde::Serialize for TimestampMs {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -144,6 +150,41 @@ impl<'de> serde::Deserialize<'de> for TimestampMs {
             }
         }
         deserializer.deserialize_any(V)
+    }
+}
+
+pub mod lenient_enum {
+    use serde::Deserialize;
+    /// # Errors
+    ///
+    /// 仅当输入不是合法的 JSON 时才报错；无法识别的枚举值会被静默降级为 `None`
+    pub fn deserialize<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+    where
+        T: serde::de::DeserializeOwned,
+        D: serde::Deserializer<'de>,
+    {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        if value.is_null() {
+            return Ok(None);
+        }
+        Ok(serde_json::from_value(value).ok())
+    }
+
+    /// 序列化时按 `T` 自身的 `Serialize` 输出；`None` 跳过由字段上的
+    /// `skip_serializing_if` 负责
+    ///
+    /// # Errors
+    ///
+    /// 委托给 `T` 的序列化实现
+    pub fn serialize<S, T>(value: &Option<T>, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        T: serde::Serialize,
+        S: serde::Serializer,
+    {
+        match value {
+            Some(v) => v.serialize(serializer),
+            None => serializer.serialize_none(),
+        }
     }
 }
 
