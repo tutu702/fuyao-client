@@ -102,6 +102,33 @@ impl crate::http_client::QueryValue for CodeList {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OneOrMany<T>(Vec<T>);
+
+impl<T> OneOrMany<T> {
+    /// 单个取值，批量场景用 `From<Vec<T>>`
+    #[must_use]
+    pub fn one(value: T) -> Self {
+        Self(vec![value])
+    }
+}
+
+impl<T> From<Vec<T>> for OneOrMany<T> {
+    fn from(values: Vec<T>) -> Self {
+        Self(values)
+    }
+}
+
+impl<T: crate::http_client::QueryValue> crate::http_client::QueryValue for OneOrMany<T> {
+    fn to_query_string(&self) -> String {
+        self.0
+            .iter()
+            .map(crate::http_client::QueryValue::to_query_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TimestampMs(i64);
 

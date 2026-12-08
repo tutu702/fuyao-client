@@ -5,7 +5,7 @@ use url::Url;
 use crate::{
     error::{Error, Result},
     http_client::{DEFAULT_BASE_URL, DEFAULT_TIMEOUT, client::HttpClient},
-    resources::AShareDomain,
+    resources::{AShareDomain, MetaResource},
 };
 
 #[derive(Debug, Clone)]
@@ -21,6 +21,12 @@ impl FuyaoClient {
     #[must_use]
     pub fn builder(api_key: impl Into<String>) -> ClientBuilder {
         ClientBuilder::new(api_key)
+    }
+
+    /// 元信息域：标的检索
+    #[must_use]
+    pub fn meta(&self) -> MetaResource {
+        MetaResource::new(Arc::clone(&self.http))
     }
 
     /// A 股域：行情、除复权、财务、日历、估值、集合竞价
