@@ -1,6 +1,8 @@
+mod corporate_actions;
 mod prices;
 
-pub use prices::{PricesResource, SnapshotParams};
+pub use corporate_actions::{AdjustmentFactorsParams, CorporateActionsResource};
+pub use prices::{HistoricalParams, PricesResource, SnapshotParams};
 
 use std::sync::Arc;
 
@@ -20,5 +22,11 @@ impl AShareDomain {
     #[must_use]
     pub fn prices(&self) -> PricesResource {
         PricesResource::new(Arc::clone(&self.http))
+    }
+
+    /// 除复权：复权因子事件流
+    #[must_use]
+    pub fn corporate_actions(&self) -> CorporateActionsResource {
+        CorporateActionsResource::new(Arc::clone(&self.http))
     }
 }

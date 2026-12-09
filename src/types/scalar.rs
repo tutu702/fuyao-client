@@ -132,6 +132,20 @@ impl<T: crate::http_client::QueryValue> crate::http_client::QueryValue for OneOr
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TimestampMs(i64);
 
+impl TimestampMs {
+    /// 从毫秒时间戳构造（上游按 `Asia/Shanghai` 语义解释）
+    #[must_use]
+    pub const fn new(ms: i64) -> Self {
+        Self(ms)
+    }
+
+    /// 原始毫秒值
+    #[must_use]
+    pub const fn as_millis(self) -> i64 {
+        self.0
+    }
+}
+
 impl crate::http_client::QueryValue for TimestampMs {
     fn to_query_string(&self) -> String {
         self.0.to_string()
@@ -251,5 +265,72 @@ pub mod lenient_int {
             _ => return Ok(None),
         };
         Ok(serde_json::from_value(coerced).ok())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DateStr {
+    year: u16,
+    month: u8,
+    day: u8,
+}
+
+impl DateStr {
+    pub fn new(year: u16, month: u8, day: u8) -> Result<Self, Error> {
+        if !(1..=12).contains(&month) {
+            return Err(Error::invalid("DateStr", "month must be within 1..=12"));
+        }
+
+        let max_day = days_in_month(year, month);
+        if day == 0 || day > max_day {
+            return Err(Error::invalid(
+                "DateStr",
+                format!("day must be within 1..={max_day} for {year}-{month:02}"),
+            ));
+        }
+
+        Ok(Self { year, month, day })
+    }
+}
+
+impl std::fmt::Display for DateStr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:04}-{:02}-{:02}", self.year, self.month, self.day)
+    }
+}
+
+impl crate::http_client::QueryValue for DateStr {
+    fn to_query_string(&self) -> String {
+        self.to_string()
+    }
+}
+
+impl serde::Serialize for DateStr {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.collect_str(self)
+    }
+}
+
+#[must_use]
+fn is_leap(year: u16) -> bool {
+    (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+}
+
+#[must_use]
+fn days_in_month(year: u16, month: u8) -> u8 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if is_leap(year) {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
     }
 }

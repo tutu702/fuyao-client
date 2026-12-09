@@ -154,6 +154,29 @@ pub struct PriceHistoricalData {
     pub item: Vec<PriceBarItem>,
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AdjustmentFactorItem {
+    /// 纯代码（无交易所后缀）
+    pub ticker: String,
+    /// 除权除息日（`Asia/Shanghai` 零点毫秒戳）。整个列表按此字段**降序**
+    pub ex_date_ms: TimestampMs,
+    /// 每股现金分红（税前，原始货币）；**非现金事件为 `0`**
+    pub dividend_per_share: f64,
+    /// 每股送股比例（`0.1` 表示 10 送 1）；**纯现金分红事件为 `0`**
+    pub per_share_bonus: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AdjustmentFactorsData {
+    /// 本次返回所属标的的完整代码
+    pub thscode: ThsCode,
+    /// 纯代码
+    pub ticker: String,
+    /// 事件列表，按 `ex_date_ms` 降序（最新在前）
+    #[serde(default = "Vec::new")]
+    pub item: Vec<AdjustmentFactorItem>,
+}
+
 #[cfg(test)]
 mod tests {
     use crate::http_client::response::Response;

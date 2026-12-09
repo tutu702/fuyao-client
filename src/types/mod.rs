@@ -4,11 +4,12 @@ mod meta;
 mod scalar;
 
 pub use a_share::{
-    AdjustMode, Interval, PriceBarItem, PriceHistoricalData, PriceSnapshotData, PriceSnapshotItem,
+    AdjustMode, AdjustmentFactorsData, Interval, PriceBarItem, PriceHistoricalData,
+    PriceSnapshotData, PriceSnapshotItem,
 };
 pub use common::{ItemList, PagedList};
 pub use meta::{TickerItem, TickerListData};
-pub use scalar::{CodeList, OneOrMany, ThsCode, TimestampMs, lenient_enum, lenient_int};
+pub use scalar::{CodeList, DateStr, OneOrMany, ThsCode, TimestampMs, lenient_enum, lenient_int};
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
