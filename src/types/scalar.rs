@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use crate::error::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -191,6 +193,170 @@ impl<'de> serde::Deserialize<'de> for TimestampMs {
             }
         }
         deserializer.deserialize_any(V)
+    }
+}
+
+/// 财报报告期 `yyyy-N`。
+///
+/// `N` 是**枚举**而非数字：上游只接受 1–4（`1`=一季报、`2`=中报、`3`=三季报、
+/// `4`=年报），`2025-5` 会得到 `code=1002`。用类型表达后这类错误不可能出现
+///
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ReportPeriod {
+    year: u16,
+    quarter: Quarter,
+}
+
+/// 报告期季度。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(u8)]
+pub enum Quarter {
+    /// 一季报（`1`）
+    Q1 = 1,
+    /// 中报（`2`）
+    Q2 = 2,
+    /// 三季报（`3`）
+    Q3 = 3,
+    /// 年报（`4`）
+    Q4 = 4,
+}
+
+impl Quarter {
+    #[must_use]
+    pub const fn as_num(self) -> u8 {
+        self as u8
+    }
+}
+
+impl std::fmt::Display for Quarter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_num())
+    }
+}
+
+impl serde::Serialize for Quarter {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(&self.as_num().to_string())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Quarter {
+    /// 宽容：`1`/`"1"` 都接受；无法识别时 `None` 由字段的 `Option` 承载。
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let v = serde_json::Value::deserialize(deserializer)?;
+        let n = match &v {
+            serde_json::Value::Number(x) => x.as_i64().and_then(|x| u8::try_from(x).ok()),
+            serde_json::Value::String(s) => s.trim().parse::<u8>().ok(),
+            _ => None,
+        };
+        match n {
+            Some(1) => Ok(Self::Q1),
+            Some(2) => Ok(Self::Q2),
+            Some(3) => Ok(Self::Q3),
+            Some(4) => Ok(Self::Q4),
+            _ => Err(serde::de::Error::custom("quarter must be 1..=4")),
+        }
+    }
+}
+
+impl ReportPeriod {
+    #[must_use]
+    pub const fn new(year: u16, quarter: Quarter) -> Self {
+        Self { year, quarter }
+    }
+
+    /// 解析 `yyyy-N`
+    pub fn parse(s: &str) -> Result<Self, Error> {
+        let bad = || Error::invalid("ReportPeriod", r#"must match yyyy-[1..4] (e.g. "2025-1")"#);
+        let (y, q) = s.split_once('-').ok_or_else(bad)?;
+        if y.len() != 4 {
+            return Err(bad());
+        }
+        let year = y.parse::<u16>().map_err(|_| bad())?;
+        let quarter = match q {
+            "1" => Quarter::Q1,
+            "2" => Quarter::Q2,
+            "3" => Quarter::Q3,
+            "4" => Quarter::Q4,
+            _ => return Err(bad()),
+        };
+        Ok(Self { year, quarter })
+    }
+
+    #[must_use]
+    pub const fn year(self) -> u16 {
+        self.year
+    }
+
+    #[must_use]
+    pub const fn quarter(self) -> Quarter {
+        self.quarter
+    }
+}
+
+impl std::fmt::Display for ReportPeriod {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:04}-{}", self.year, self.quarter.as_num())
+    }
+}
+
+impl FromStr for ReportPeriod {
+    type Err = Error;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::parse(s)
+    }
+}
+
+impl serde::Serialize for ReportPeriod {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.collect_str(self)
+    }
+}
+
+impl crate::http_client::QueryValue for ReportPeriod {
+    fn to_query_string(&self) -> String {
+        self.to_string()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ReportLimit(u8);
+
+impl ReportLimit {
+    /// 上游默认期数（`limit` 省略时）
+    pub const DEFAULT: u8 = 4;
+    /// 上界。
+    pub const MAX: u8 = 20;
+
+    pub fn new(n: u8) -> Result<Self, Error> {
+        if n == 0 || n > Self::MAX {
+            return Err(Error::invalid(
+                "ReportLimit",
+                format!("limit must be within [1, {}]", Self::MAX),
+            ));
+        }
+        Ok(Self(n))
+    }
+
+    /// 期数值
+    #[must_use]
+    pub const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+impl crate::http_client::QueryValue for ReportLimit {
+    fn to_query_string(&self) -> String {
+        self.0.to_string()
     }
 }
 
