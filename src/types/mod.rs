@@ -1,5 +1,6 @@
 mod a_share;
 mod common;
+mod index;
 mod meta;
 mod scalar;
 
@@ -10,6 +11,7 @@ pub use a_share::{
     TradingDaysData, ValuationSnapshotData,
 };
 pub use common::{ItemList, PagedList};
+pub use index::{IndexConstituentItem, IndexListData, ThsIndexListItem, ThsIndexTag};
 pub use meta::{TickerItem, TickerListData};
 pub use scalar::{
     CodeList, DateStr, OneOrMany, Quarter, ReportLimit, ReportPeriod, ThsCode, TimestampMs,
