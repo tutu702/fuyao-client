@@ -28,21 +28,21 @@ impl<'a> SearchParams<'a> {
         })
     }
 
-    /// 限定交易所，注意场外基金不参与该过滤
+    /// Restrict the search to one exchange; note that OTC funds are not covered by this filter
     #[must_use]
     pub fn with_exchange(mut self, exchange: Exchange) -> Self {
         self.exchange = Some(exchange);
         self
     }
 
-    /// 限定资产类型，接受单个 [`AssetType`] 或列表。
+    /// Restrict the asset type. Accepts a single [`AssetType`] or a list.
     #[must_use]
     pub fn with_asset_type(mut self, asset_type: impl Into<OneOrMany<AssetType>>) -> Self {
         self.asset_type = Some(asset_type.into());
         self
     }
 
-    /// 上限 50，越界会在构造期报错
+    /// Maximum 50; out-of-range values are rejected at construction time
     pub fn with_limit(mut self, n: u32) -> Result<Self> {
         if n == 0 || n > 50 {
             return Err(Error::invalid(
@@ -68,20 +68,20 @@ impl<'a> SearchParams<'a> {
     }
 }
 
-/// [`MetaResource::list_tickers`] 的入参。
+/// Parameters for [`MetaResource::list_tickers`].
 #[non_exhaustive]
 #[derive(Debug, Clone, Default)]
 pub struct ListTickersParams {
-    /// 资产类型，省略时返回全部类型。
+    /// Asset type filter; all types are returned when omitted.
     pub(crate) asset_type: Option<OneOrMany<AssetType>>,
-    /// 单页条数，默认 1000、最大 10000
+    /// Page size; defaults to 1000, maximum 10000
     pub(crate) limit: Option<u32>,
-    /// 分页偏移，默认 0，循环递增直至本页返回条数小于 `limit` 即取尽
+    /// Pagination offset; defaults to 0. Increment it in a loop until the page returns fewer than `limit` items, which signals exhaustion
     pub(crate) offset: Option<u32>,
 }
 
 impl ListTickersParams {
-    /// 默认参数：全部资产类型、默认单页规模。
+    /// Default parameters: all asset types, default page size.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -121,7 +121,7 @@ impl MetaResource {
         Self { http }
     }
 
-    /// 标的检索：按关键词跨市场消歧
+    /// Ticker search: disambiguate tickers across markets by keyword
     ///
     /// `GET /api/meta/tickers/search`
     ///
@@ -134,7 +134,7 @@ impl MetaResource {
         self.http.get("/api/meta/tickers/search", &q).await
     }
 
-    /// 标的列表：按资产类型分页批量拉取代码表
+    /// Ticker list: fetch the ticker table in pages, filtered by asset type
     ///
     /// `GET /api/meta/tickers/list`
     ///

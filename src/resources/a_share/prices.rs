@@ -135,7 +135,7 @@ impl PricesResource {
         Self { http }
     }
 
-    /// A 股行情快照。
+    /// A-share quote snapshot.
     ///
     /// `GET /api/a-share/prices/snapshot`
     ///
@@ -155,7 +155,7 @@ impl PricesResource {
         self.http.get("/api/a-share/prices/snapshot", &q).await
     }
 
-    /// 单只标的的历史 K 线。
+    /// Historical K-lines for a single ticker.
     ///
     /// `GET /api/a-share/prices/historical`
     ///

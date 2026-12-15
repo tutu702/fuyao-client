@@ -1,10 +1,15 @@
 # fuyao-client
 
+[![crates.io](https://img.shields.io/crates/v/fuyao-client.svg)](https://crates.io/crates/fuyao-client)
+[![docs.rs](https://img.shields.io/docsrs/fuyao-client)](https://docs.rs/fuyao-client)
+![MSRV](https://img.shields.io/badge/rust-1.85%2B-orange.svg)
+![LICENSE MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
 同花顺金融数据 API（`fuyao.aicubes.cn`）的**非官方** Rust SDK。
 
-上游共提供 59 个 REST 端点（A 股行情/财务/估值/集合竞价、同花顺指数、特色数据、基金全量业务、
-全市场 Parquet 导出等），本项目按域逐步移植，当前已覆盖 **元信息** 与 **A 股行情** 两个域，
-详见[端点覆盖](#端点覆盖)。
+上游共提供（A 股行情/财务/估值/集合竞价、同花顺指数、特色数据、基金全量业务、
+全市场 Parquet 导出等），本项目按域逐步移植，当前已覆盖 **元信息**、**A 股**（行情 / 财务 /
+估值 / 日历 / 公司行为）、**同花顺指数** 与 **特色数据** 四个域，详见[端点覆盖](#端点覆盖)。
 
 > 本项目与同花顺 / fuyao.aicubes.cn 无隶属关系，仅是社区移植。API Key 需在
 > <https://fuyao.aicubes.cn/admin> 自行签发。
@@ -21,12 +26,19 @@
 
 ## 安装
 
-尚未发布到 crates.io，以 git 依赖引入：
+```toml
+[dependencies]
+fuyao-client = "0.1"
+```
+
+MSRV：Rust 1.85（edition 2024）。如需未发布的最新改动，可改用 git 依赖：
 
 ```toml
 [dependencies]
 fuyao-client = { git = "https://github.com/tutu702/fuyao-client", branch = "main" }
 ```
+
+完整 API 文档见 [docs.rs/fuyao-client](https://docs.rs/fuyao-client)。
 
 
 ## 快速开始
@@ -102,13 +114,39 @@ cargo build --no-default-features --features native-tls
 | `meta` | `GET /api/meta/tickers/list` | ✅ |
 | `a-share / prices` | `GET /api/a-share/prices/snapshot` | ✅ |
 | `a-share / prices` | `GET /api/a-share/prices/historical` | ✅ |
+| `a-share / corporate-actions` | `GET /api/a-share/corporate-actions/adjustment-factors` | ✅ |
+| `a-share / financials` | `GET /api/a-share/financials/income-statements` | ✅ |
+| `a-share / financials` | `GET /api/a-share/financials/balance-sheets` | ✅ |
+| `a-share / financials` | `GET /api/a-share/financials/cash-flow-statements` | ✅ |
+| `a-share / financials` | `GET /api/a-share/financials/indicators` | ✅ |
+| `a-share / valuations` | `GET /api/a-share/valuations/snapshot` | ✅ |
+| `a-share / calendar` | `GET /api/a-share/calendar/trading-days` | ✅ |
+| `index` | `GET /api/a-share-index/catalog/ths-index-list` | ✅ |
+| `index` | `GET /api/a-share-index/constituents/ths-stock-list` | ✅ |
+| `index` | `GET /api/a-share-index/prices/snapshot` | ✅ |
+| `index` | `GET /api/a-share-index/prices/historical` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/limit-up-pool` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/limit-down-pool` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/limit-break-pool` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/limit-up-ladder` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/skyrocket-list` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/hot-stock-list` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/hot-stock-list-history` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/hot-stock-rank-trend` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/anomaly-analysis-list` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/anomaly-analysis-stock` | ✅ |
+| `special-data` | `GET /api/a-share/special-data/dragon-tiger-list` | ✅ |
+
+域入口：`client.meta()`、`client.a_share()`（下分 `prices()` / `financials()` /
+`valuations()` / `calendar()` / `corporate_actions()`）、`client.index()`、
+`client.special_data()`。可运行示例见 [examples/](examples/)。
 
 ### Roadmap
 
-- [ ] A 股：除复权因子、财务三表、日历、估值、集合竞价
-- [ ] 同花顺指数域、特色数据域（涨跌停、热榜、异动、龙虎榜）
+- [x] 发布到 crates.io
+- [ ] A 股：集合竞价等剩余端点
 - [ ] 基金域（场内/场外）与全市场 Parquet 导出
-- [ ] 发布到 crates.io
+- [ ] HTTP 层接线 `interval` 节流
 
 ## 开发
 

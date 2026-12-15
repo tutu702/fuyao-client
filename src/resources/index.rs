@@ -8,7 +8,7 @@ use crate::types::{
 };
 use crate::{Error, Result};
 
-/// 单只指数的历史 K 线入参
+/// Parameters for a single index's historical K-lines
 #[non_exhaustive]
 #[derive(Debug, Clone)]
 pub struct IndexHistoricalParams {
@@ -55,7 +55,7 @@ impl IndexResource {
         Self { http }
     }
 
-    /// 同花顺指数列表：按 tag 全量返回
+    /// THS index list: returns every index for the given tag
     ///
     /// `GET /api/a-share-index/catalog/ths-index-list`
     ///
@@ -71,7 +71,7 @@ impl IndexResource {
             .await
     }
 
-    /// 指数成分股清单（支持同花顺指数与沪深 300 等标准指数）
+    /// Index constituents (supports THS indexes as well as standard indexes such as the CSI 300)
     ///
     /// `GET /api/a-share-index/constituents/ths-stock-list`
     ///
@@ -86,7 +86,7 @@ impl IndexResource {
             .await
     }
 
-    /// 指数行情快照。
+    /// Index quote snapshot.
     ///
     /// `GET /api/a-share-index/prices/snapshot`
     ///
@@ -106,7 +106,7 @@ impl IndexResource {
             .await
     }
 
-    /// 单只指数历史 K 线（仅日线、仅区间模式）。
+    /// Historical K-lines for a single index (daily bars only, range mode only).
     ///
     /// `GET /api/a-share-index/prices/historical`
     ///

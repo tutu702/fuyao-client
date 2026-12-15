@@ -15,7 +15,7 @@ impl CalendarResource {
         Self { http }
     }
 
-    /// 近一年交易日序列。
+    /// Trading-day sequence for the past year.
     ///
     /// `GET /api/a-share/calendar/trading-days`
     ///

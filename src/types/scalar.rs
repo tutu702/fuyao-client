@@ -113,13 +113,13 @@ impl crate::http_client::QueryValue for CodeList {
 pub struct OneOrMany<T>(Vec<T>);
 
 impl<T> OneOrMany<T> {
-    /// 单个取值，批量场景用 `From<Vec<T>>`
+    /// A single value; use `From<Vec<T>>` for multiple values.
     #[must_use]
     pub fn one(value: T) -> Self {
         Self(vec![value])
     }
 
-    /// 列表形态
+    /// A list of values.
     #[must_use]
     pub fn many(values: impl IntoIterator<Item = T>) -> Self {
         Self(values.into_iter().collect())
@@ -130,13 +130,13 @@ impl<T> OneOrMany<T> {
         self.0.len()
     }
 
-    /// 是否为空
+    /// Whether the collection is empty.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
-    /// 按引用迭代，避免克隆
+    /// Iterate by reference, avoiding clones.
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         self.0.iter()
     }
@@ -162,7 +162,7 @@ impl<T: crate::http_client::QueryValue> crate::http_client::QueryValue for OneOr
 pub struct TimestampMs(i64);
 
 impl TimestampMs {
-    /// 当前时刻
+    /// The current time.
     #[must_use]
     pub fn now() -> Self {
         Self(
@@ -177,13 +177,13 @@ impl TimestampMs {
         )
     }
 
-    /// 由毫秒数直接构造
+    /// Construct directly from a millisecond count.
     #[must_use]
     pub const fn from_millis(ms: i64) -> Self {
         Self(ms)
     }
 
-    /// 原始毫秒值
+    /// The raw millisecond value.
     #[must_use]
     pub const fn as_millis(self) -> i64 {
         self.0
@@ -239,7 +239,7 @@ impl<'de> serde::Deserialize<'de> for TimestampMs {
 }
 
 impl std::fmt::Display for TimestampMs {
-    /// ISO-8601 UTC。无 `chrono` 依赖，用 days-from-civil 算法（Howard Hinnant）
+    /// ISO-8601 in UTC. No `chrono` dependency: uses the days-from-civil algorithm (Howard Hinnant).
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let secs = self.0.div_euclid(1000);
         let millis = self.0.rem_euclid(1000);
@@ -285,14 +285,16 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
     (y, m as u32, d as u32)
 }
 
-/// 上海时区（UTC+8，无夏令时）相对 UTC 的偏移毫秒。
+/// Milliseconds by which the Shanghai time zone (UTC+8, no daylight saving) leads UTC.
 const SHANGHAI_OFFSET_MS: i64 = 8 * 3_600 * 1_000;
 const DAY_MS: i64 = 86_400 * 1_000;
 
-/// 财报报告期 `yyyy-N`。
+/// Financial report period in `yyyy-N` form.
 ///
-/// `N` 是**枚举**而非数字：上游只接受 1–4（`1`=一季报、`2`=中报、`3`=三季报、
-/// `4`=年报），`2025-5` 会得到 `code=1002`。用类型表达后这类错误不可能出现
+/// `N` is an **enum**, not a free-form number: upstream only accepts 1–4
+/// (`1` = Q1 report, `2` = interim report, `3` = Q3 report, `4` = annual report),
+/// and a value like `2025-5` is rejected with `code=1002`. Modeling the period as
+/// a type makes such mistakes impossible to construct.
 ///
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ReportPeriod {
@@ -300,17 +302,17 @@ pub struct ReportPeriod {
     quarter: Quarter,
 }
 
-/// 报告期季度。
+/// Quarter within a report period.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum Quarter {
-    /// 一季报（`1`）
+    /// Q1 report (`1`)
     Q1 = 1,
-    /// 中报（`2`）
+    /// Interim (half-year) report (`2`)
     Q2 = 2,
-    /// 三季报（`3`）
+    /// Q3 report (`3`)
     Q3 = 3,
-    /// 年报（`4`）
+    /// Annual report (`4`)
     Q4 = 4,
 }
 
@@ -337,7 +339,7 @@ impl serde::Serialize for Quarter {
 }
 
 impl<'de> serde::Deserialize<'de> for Quarter {
-    /// 宽容：`1`/`"1"` 都接受；无法识别时 `None` 由字段的 `Option` 承载。
+    /// Lenient: accepts both `1` and `"1"`; unrecognized values are carried as `None` by the field's `Option`.
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,
@@ -364,7 +366,7 @@ impl ReportPeriod {
         Self { year, quarter }
     }
 
-    /// 解析 `yyyy-N`
+    /// Parses a `yyyy-N` string.
     pub fn parse(s: &str) -> Result<Self, Error> {
         let bad = || Error::invalid("ReportPeriod", r#"must match yyyy-[1..4] (e.g. "2025-1")"#);
         let (y, q) = s.split_once('-').ok_or_else(bad)?;
@@ -425,9 +427,9 @@ impl crate::http_client::QueryValue for ReportPeriod {
 pub struct ReportLimit(u8);
 
 impl ReportLimit {
-    /// 上游默认期数（`limit` 省略时）
+    /// Upstream default number of periods (used when `limit` is omitted)
     pub const DEFAULT: u8 = 4;
-    /// 上界。
+    /// Upper bound.
     pub const MAX: u8 = 20;
 
     pub fn new(n: u8) -> Result<Self, Error> {
@@ -440,7 +442,7 @@ impl ReportLimit {
         Ok(Self(n))
     }
 
-    /// 期数值
+    /// The number of periods.
     #[must_use]
     pub const fn get(self) -> u8 {
         self.0
@@ -453,12 +455,12 @@ impl crate::http_client::QueryValue for ReportLimit {
     }
 }
 
-/// 涨跌停池的单页条数，构造期保证 `[1, 200]`
+/// Page size for the limit-up/limit-down pools; construction validates `[1, 200]`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PoolSize(u16);
 
 impl PoolSize {
-    /// 上界
+    /// Upper bound
     pub const MAX: u16 = 200;
 
     pub fn new(n: u16) -> Result<Self, Error> {
@@ -471,7 +473,7 @@ impl PoolSize {
         Ok(Self(n))
     }
 
-    /// 条数值
+    /// The page size value.
     #[must_use]
     pub const fn get(self) -> u16 {
         self.0
@@ -499,8 +501,8 @@ pub mod lenient_enum {
         Ok(serde_json::from_value(value).ok())
     }
 
-    /// 序列化时按 `T` 自身的 `Serialize` 输出；`None` 跳过由字段上的
-    /// `skip_serializing_if` 负责
+    /// Serializes using `T`'s own `Serialize` implementation; skipping `None`
+    /// is handled by `skip_serializing_if` on the field
     ///
     pub fn serialize<S, T>(value: &Option<T>, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -577,7 +579,7 @@ impl DateStr {
         Ok(Self { year, month, day })
     }
 
-    /// 该自然日在 **Asia/Shanghai** 的零点毫秒戳
+    /// Millisecond timestamp for midnight of this calendar day in **Asia/Shanghai**
     ///
     /// ```
     /// use fuyao_client::DateStr;

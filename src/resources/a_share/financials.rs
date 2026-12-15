@@ -12,16 +12,16 @@ use crate::types::{
 
 #[derive(Debug, Clone)]
 pub struct FinancialStatementParams {
-    /// 单只标的（含交易所后缀，如 `600519.SH`）
+    /// A single ticker (with exchange suffix, e.g. `600519.SH`)
     pub(crate) thscode: CodeList,
-    /// 报告期类型；默认 [`FinancialPeriod::Annual`]
+    /// Report period type; defaults to [`FinancialPeriod::Annual`]
     pub(crate) period: FinancialPeriod,
-    /// 取数窗口；默认「服务端默认期数」
+    /// Data window; defaults to the server's default number of periods
     pub(crate) window: FinancialWindow,
 }
 
 impl FinancialStatementParams {
-    /// 单只标的构造，默认「年报口径 + 服务端默认期数」
+    /// Builds parameters for a single ticker, defaulting to annual reports with the server's default number of periods
     #[must_use]
     pub fn new(code: ThsCode) -> Self {
         Self {
@@ -31,33 +31,33 @@ impl FinancialStatementParams {
         }
     }
 
-    /// 一次取多只标的（逗号拼接下发）
+    /// Fetch multiple tickers at once (sent as a comma-joined list)
     #[must_use]
     pub fn with_codes(mut self, codes: impl Into<CodeList>) -> Self {
         self.thscode = codes.into();
         self
     }
 
-    /// 报告期类型（年报 / 季报口径）
+    /// Report period type (annual / quarterly basis)
     #[must_use]
     pub fn with_period(mut self, period: FinancialPeriod) -> Self {
         self.period = period;
         self
     }
 
-    /// 取数窗口；与 [`Self::with_recent`] / [`Self::with_range`] 二选一即可
+    /// Data window; use either [`Self::with_recent`] or [`Self::with_range`]
     #[must_use]
     pub fn with_window(mut self, window: FinancialWindow) -> Self {
         self.window = window;
         self
     }
 
-    /// 最近 `n` 期；`n` 越界时在**构造期**报错
+    /// Most recent `n` periods; an out-of-range `n` fails **at construction time**
     pub fn with_recent(self, n: u8) -> Result<Self> {
         Ok(self.with_window(FinancialWindow::recent(n)?))
     }
 
-    /// 闭区间 `[start, end]`；`end < start` 时在**构造期**报错
+    /// Closed range `[start, end]`; `end < start` fails **at construction time**
     pub fn with_range(self, start: TimestampMs, end: TimestampMs) -> Result<Self> {
         Ok(self.with_window(FinancialWindow::range(start, end)?))
     }
@@ -73,7 +73,7 @@ impl FinancialsResource {
         Self { http }
     }
 
-    /// 利润表多期序列（按 `period_end_ms` 降序）
+    /// Income statements over multiple periods (sorted by `period_end_ms` descending)
     ///
     /// `GET /api/a-share/financials/income-statements`
     ///
@@ -85,7 +85,7 @@ impl FinancialsResource {
             .await
     }
 
-    /// 资产负债表多期序列（按 `period_end_ms` 降序）
+    /// Balance sheets over multiple periods (sorted by `period_end_ms` descending)
     ///
     /// `GET /api/a-share/financials/balance-sheets`
     ///
@@ -97,7 +97,7 @@ impl FinancialsResource {
             .await
     }
 
-    /// 现金流量表多期序列（按 `period_end_ms` 降序）
+    /// Cash flow statements over multiple periods (sorted by `period_end_ms` descending)
     ///
     /// `GET /api/a-share/financials/cash-flow-statements`
     ///
@@ -109,7 +109,7 @@ impl FinancialsResource {
             .await
     }
 
-    /// 财务指标：一次返回成长 / 盈利 / 偿债 / 营运 / 现金流五类
+    /// Financial indicators: one call returns all five categories — growth / profitability / solvency / operations / cash flow
     ///
     /// `GET /api/a-share/financials/indicators`
     ///
@@ -142,7 +142,7 @@ impl FinancialsResource {
     }
 }
 
-/// 把取数窗口摊平为 query 参数
+/// Flattens a data window into query parameters
 fn push_window(q: &mut QueryPairs, window: &FinancialWindow) {
     match window {
         // 省略 limit ⇒ 服务端默认 4 期

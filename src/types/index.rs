@@ -1,20 +1,20 @@
 use crate::http_client::QueryValue;
 use crate::types::ItemList;
 
-/// 同花顺指数分类标签
+/// Category tag for THS (Tonghuashun) indices.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum ThsIndexTag {
-    /// 同花顺概念板块（`cn_concept`）
+    /// THS concept sector (`cn_concept`).
     #[default]
     CnConcept,
-    /// 地域板块（`region`）
+    /// Regional sector (`region`).
     Region,
-    /// 特色指数（`tszs`）
+    /// Featured index (`tszs`).
     Tszs,
-    /// 行业指数（`industry`）
+    /// Industry index (`industry`).
     Industry,
 }
 
@@ -42,23 +42,23 @@ impl QueryValue for ThsIndexTag {
     }
 }
 
-/// 同花顺指数清单条目
+/// Entry in a THS index list.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ThsIndexListItem {
-    /// 指数完整代码，如 `886042.TI`
+    /// Full index code, e.g. `886042.TI`.
     pub thscode: crate::ThsCode,
-    /// 指数名称
+    /// Index name.
     pub name: String,
 }
 
-/// 指数成分股条目
+/// Entry in an index constituent list.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct IndexConstituentItem {
-    /// 成分股完整代码
+    /// Full code of the constituent stock.
     pub thscode: crate::ThsCode,
-    /// 纯代码（无后缀）
+    /// Bare code (no exchange suffix).
     pub ticker: String,
-    /// 名称
+    /// Name.
     pub name: String,
 }
 

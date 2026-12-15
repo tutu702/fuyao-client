@@ -5,7 +5,7 @@ use crate::http_client::client::HttpClient;
 use crate::types::{CodeList, ValuationSnapshotData};
 use crate::{Error, Result};
 
-/// 由 [`AShareDomain::valuations`](super::AShareDomain::valuations) 暴露。
+/// Exposed via [`AShareDomain::valuations`](super::AShareDomain::valuations).
 #[derive(Debug, Clone)]
 pub struct ValuationsResource {
     http: Arc<HttpClient>,
@@ -16,7 +16,7 @@ impl ValuationsResource {
         Self { http }
     }
 
-    /// 批量最新估值快照（PE TTM / PE MRQ / PB MRQ / PS TTM / PCF TTM）
+    /// Latest valuation snapshots for multiple tickers (PE TTM / PE MRQ / PB MRQ / PS TTM / PCF TTM)
     ///
     /// `GET /api/a-share/valuations/snapshot`
     ///

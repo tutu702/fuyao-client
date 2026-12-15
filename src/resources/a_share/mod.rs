@@ -24,31 +24,31 @@ impl AShareDomain {
         Self { http }
     }
 
-    /// 行情：快照与历史 K 线。
+    /// Quotes: snapshots and historical K-lines.
     #[must_use]
     pub fn prices(&self) -> PricesResource {
         PricesResource::new(Arc::clone(&self.http))
     }
 
-    /// 除复权：复权因子事件流
+    /// Ex-rights & adjustments: adjustment factor event stream
     #[must_use]
     pub fn corporate_actions(&self) -> CorporateActionsResource {
         CorporateActionsResource::new(Arc::clone(&self.http))
     }
 
-    /// 财务报表三表与财务指标
+    /// The three financial statements and financial indicators
     #[must_use]
     pub fn financials(&self) -> FinancialsResource {
         FinancialsResource::new(Arc::clone(&self.http))
     }
 
-    /// 交易日历
+    /// Trading calendar
     #[must_use]
     pub fn calendar(&self) -> CalendarResource {
         CalendarResource::new(Arc::clone(&self.http))
     }
 
-    /// 估值快照
+    /// Valuation snapshots
     #[must_use]
     pub fn valuations(&self) -> ValuationsResource {
         ValuationsResource::new(Arc::clone(&self.http))

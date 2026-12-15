@@ -23,14 +23,14 @@ impl AdjustmentFactorsParams {
         }
     }
 
-    /// 事件起始日（`yyyy-MM-dd`）
+    /// Event start date (`yyyy-MM-dd`)
     #[must_use]
     pub fn with_from(mut self, d: DateStr) -> Self {
         self.from = Some(d);
         self
     }
 
-    /// 事件截止日（`yyyy-MM-dd`）
+    /// Event end date (`yyyy-MM-dd`)
     #[must_use]
     pub fn with_to(mut self, d: DateStr) -> Self {
         self.to = Some(d);
@@ -48,7 +48,7 @@ impl CorporateActionsResource {
         Self { http }
     }
 
-    /// 复权因子事件流（分红 / 送股原始事件）
+    /// Adjustment factor event stream (raw dividend / bonus-share events)
     ///
     /// `GET /api/a-share/corporate-actions/adjustment-factors`
     ///

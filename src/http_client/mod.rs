@@ -4,7 +4,7 @@ pub(crate) mod response;
 
 pub(crate) use query::{QueryPairs, QueryValue};
 
-/// 官方服务基地址。
+/// Official service base URL.
 pub(crate) const DEFAULT_BASE_URL: &str = "https://fuyao.aicubes.cn";
 
 pub(crate) const DEFAULT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);

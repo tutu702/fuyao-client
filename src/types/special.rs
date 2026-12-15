@@ -1,15 +1,15 @@
 use crate::types::{DateStr, ItemList, PoolSize, lenient_enum, lenient_int};
 
-/// 排序方向。上游默认 `desc`。
+/// Sort direction. Upstream defaults to `desc`.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "lowercase")]
 
 pub enum SortOrder {
-    /// 升序
+    /// Ascending.
     Asc,
-    /// 降序，服务端默认
+    /// Descending; the server-side default.
     #[default]
     Desc,
 }
@@ -36,58 +36,58 @@ impl crate::http_client::QueryValue for SortOrder {
     }
 }
 
-/// 涨停池排序字段白名单
+/// Whitelist of sort fields for the limit-up pool.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum LimitUpSortField {
-    /// 最新价，服务端默认
+    /// Latest price; the server-side default.
     #[default]
     LastPrice,
-    /// 连板天数
+    /// Number of consecutive limit-up days.
     ContinueDayCnt,
-    /// 封板资金
+    /// Sealing order capital.
     SealMoney,
-    /// 涨停时间
+    /// Time of the limit-up.
     LimitUpTime,
 }
 
-/// 跌停池排序字段白名单
+/// Whitelist of sort fields for the limit-down pool.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum LimitDownSortField {
-    /// 最后跌停时间，服务端默认
+    /// Time of the last limit-down; the server-side default.
     #[default]
     LastLimitTime,
-    /// 首次跌停时间
+    /// Time of the first limit-down.
     FirstLimitTime,
-    /// 最新价
+    /// Latest price.
     LastPrice,
-    /// 涨跌幅
+    /// Price change rate.
     PriceChangeRatioPct,
-    /// 换手率。
+    /// Turnover rate.
     TurnoverRatioPct,
 }
 
-/// 炸板池排序字段白名单
+/// Whitelist of sort fields for the broken-board (limit-break) pool.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum LimitBreakSortField {
-    /// 涨跌幅，服务端默认
+    /// Price change rate; the server-side default.
     #[default]
     PriceChangeRatioPct,
-    /// 炸板次数
+    /// Number of times the board broke.
     OpenTimes,
-    /// 最新价
+    /// Latest price.
     LastPrice,
-    /// 换手率
+    /// Turnover rate.
     TurnoverRatioPct,
-    /// 成交额
+    /// Turnover value.
     Turnover,
 }
 
@@ -127,16 +127,16 @@ impl_sort_field!(
                              [Turnover, "turnover"] }
 );
 
-/// 热榜统计周期
+/// Statistics period for the hot stock list.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "lowercase")]
 pub enum HotPeriod {
-    /// 日榜（24 小时级别），服务端默认
+    /// Daily list (24-hour window); the server-side default.
     #[default]
     Day,
-    /// 小时榜。
+    /// Hourly list.
     Hour,
 }
 
@@ -162,21 +162,21 @@ impl crate::http_client::QueryValue for HotPeriod {
     }
 }
 
-/// 异动标签
+/// Abnormal fluctuation (anomaly) tag.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum AnomalyTag {
-    /// 涨停
+    /// Limit-up.
     LimitUp,
-    /// 跌停
+    /// Limit-down.
     LimitDown,
-    /// 急涨
+    /// Sharp rise.
     SharpRise,
-    /// 急跌
+    /// Sharp fall.
     SharpFall,
-    /// 快速拉升
+    /// Rapid rally.
     RapidRally,
-    /// 快速下跌
+    /// Rapid decline.
     RapidDecline,
 }
 
@@ -245,7 +245,7 @@ impl<S> PoolQuery<S> {
         self
     }
 
-    /// 单页条数，`[1, 200]`
+    /// Items per page, `[1, 200]`.
     #[must_use]
     pub fn with_size(mut self, size: PoolSize) -> Self {
         self.size = Some(size);
@@ -283,168 +283,168 @@ impl<S> PoolQuery<S> {
     }
 }
 
-/// 涨停池查询
+/// Limit-up pool query.
 pub type LimitUpQuery = PoolQuery<LimitUpSortField>;
-/// 跌停池查询
+/// Limit-down pool query.
 pub type LimitDownQuery = PoolQuery<LimitDownSortField>;
-/// 炸板池查询
+/// Broken-board pool query.
 pub type LimitBreakQuery = PoolQuery<LimitBreakSortField>;
 
-/// 池类接口的分页信息（回显请求参数）
+/// Pagination information returned by pool endpoints (echoes the request parameters).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct PoolPagination {
-    /// 总条数
+    /// Total number of items.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub total: u64,
-    /// 总页数
+    /// Total number of pages.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub pages: u32,
-    /// 当前分页大小（回显 `size` 入参）
+    /// Current page size (echoes the `size` request parameter).
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub size: u32,
-    /// 当前页码（回显 `page` 入参）
+    /// Current page number (echoes the `page` request parameter).
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub page: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PoolPage<T> {
-    /// 数据就绪时间
+    /// Time when the data became ready.
     #[serde(default)]
     pub timestamp: Option<crate::TimestampMs>,
-    /// 分页信息
+    /// Pagination information.
     #[serde(default)]
     pub pagination: PoolPagination,
-    /// 条目
+    /// Result items.
     #[serde(default = "Vec::new")]
     pub item: Vec<T>,
 }
 
-/// 涨停股票池条目
+/// Entry in the limit-up stock pool.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LimitUpPoolItem {
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     pub thscode: crate::ThsCode,
-    /// 纯代码
+    /// Ticker code (without the exchange suffix).
     pub ticker: String,
-    /// 名称
+    /// Stock name.
     pub name: String,
-    /// 是否 ST
+    /// Whether the stock is an ST (special treatment) name.
     #[serde(default)]
     pub is_st: bool,
-    /// 是否新股（次新）
+    /// Whether the stock is a recent IPO (new listing).
     #[serde(default)]
     pub is_new: bool,
-    /// 最新价
+    /// Latest price.
     #[serde(default)]
     pub last_price: f64,
-    /// 涨跌幅（**百分数原值**）
+    /// Price change rate (**raw percentage value**).
     #[serde(default)]
     pub price_change_ratio_pct: f64,
-    /// 涨停时间 `HH:MM`
+    /// Time of the limit-up, `HH:MM`.
     #[serde(default)]
     pub limit_up_time: String,
-    /// 涨停原因；上游把空字符串标准化为 `null`
+    /// Limit-up reason; upstream normalizes empty strings to `null`.
     #[serde(default)]
     pub limit_up_reason: Option<String>,
-    /// 连板文本，如「首板」「5天4板」
+    /// Consecutive limit-up text, e.g. "first board" or "4 boards in 5 days".
     #[serde(default)]
     pub continue_day_text: String,
-    /// 连板天数
+    /// Number of consecutive limit-up days.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub continue_day_cnt: u32,
-    /// 当日开板（炸板）次数
+    /// Number of times the board broke during the day.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub open_times: Option<u32>,
-    /// 封板资金（元）
+    /// Sealing order capital (CNY).
     #[serde(default)]
     pub seal_money: f64,
-    /// 当日最大封板资金（元）
+    /// Largest sealing order capital during the day (CNY).
     #[serde(default)]
     pub max_seal_money: f64,
 }
 
-/// 跌停股票池条目
+/// Entry in the limit-down stock pool.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LimitDownPoolItem {
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     pub thscode: crate::ThsCode,
-    /// 纯代码
+    /// Ticker code (without the exchange suffix).
     pub ticker: String,
-    /// 名称
+    /// Stock name.
     pub name: String,
-    /// 最新价
+    /// Latest price.
     #[serde(default)]
     pub last_price: f64,
-    /// 涨跌幅（**百分数原值**）
+    /// Price change rate (**raw percentage value**).
     #[serde(default)]
     pub price_change_ratio_pct: f64,
-    /// 首次跌停时间 `HH:MM`
+    /// Time of the first limit-down, `HH:MM`.
     #[serde(default)]
     pub first_limit_time: String,
-    /// 最后跌停时间 `HH:MM`
+    /// Time of the last limit-down, `HH:MM`.
     #[serde(default)]
     pub last_limit_time: String,
-    /// 换手率（**百分数原值**）
+    /// Turnover rate (**raw percentage value**).
     #[serde(default)]
     pub turnover_ratio_pct: f64,
 }
 
-/// 炸板股票池条目。
+/// Entry in the broken-board stock pool.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LimitBreakPoolItem {
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     pub thscode: crate::ThsCode,
-    /// 纯代码
+    /// Ticker code (without the exchange suffix).
     pub ticker: String,
-    /// 名称
+    /// Stock name.
     pub name: String,
-    /// 最新价
+    /// Latest price.
     #[serde(default)]
     pub last_price: f64,
-    /// 涨跌幅（**百分数原值**）
+    /// Price change rate (**raw percentage value**).
     #[serde(default)]
     pub price_change_ratio_pct: f64,
-    /// 炸板次数
+    /// Number of times the board broke.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub open_times: Option<u32>,
-    /// 换手率（**百分数原值**）
+    /// Turnover rate (**raw percentage value**).
     #[serde(default)]
     pub turnover_ratio_pct: f64,
-    /// 成交额（元）
+    /// Turnover value (CNY).
     #[serde(default)]
     pub turnover: f64,
 }
 
-/// 涨停池数据
+/// Limit-up pool data.
 pub type LimitUpPoolData = PoolPage<LimitUpPoolItem>;
-/// 跌停池数据
+/// Limit-down pool data.
 pub type LimitDownPoolData = PoolPage<LimitDownPoolItem>;
-/// 炸板池数据
+/// Broken-board pool data.
 pub type LimitBreakPoolData = PoolPage<LimitBreakPoolItem>;
 
-/// 连板天梯的板位键
+/// Board-level key of the limit-up ladder (consecutive limit-up ladder).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum LadderBoardKey {
-    /// 2 连板
+    /// 2 consecutive limit-ups.
     TwoBoard,
-    /// 3 连板
+    /// 3 consecutive limit-ups.
     ThreeBoard,
-    /// 4 连板
+    /// 4 consecutive limit-ups.
     FourBoard,
-    /// 5 连板
+    /// 5 consecutive limit-ups.
     FiveBoard,
-    /// 6 连板
+    /// 6 consecutive limit-ups.
     SixBoard,
-    /// 7 板及以上
+    /// 7 consecutive limit-ups or more.
     SevenOver,
 }
 
 impl LadderBoardKey {
-    /// 全部板位，按由低到高排列
+    /// All board levels, ordered from lowest to highest.
     pub const ALL: [Self; 6] = [
         Self::TwoBoard,
         Self::ThreeBoard,
@@ -473,25 +473,25 @@ impl std::fmt::Display for LadderBoardKey {
     }
 }
 
-/// 单日各板位的股票列表
+/// Stocks grouped by board level for a single day.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct LadderBoards {
-    /// 2 连板
+    /// 2 consecutive limit-ups.
     #[serde(default)]
     pub two_board: Vec<LadderStockItem>,
-    /// 3 连板
+    /// 3 consecutive limit-ups.
     #[serde(default)]
     pub three_board: Vec<LadderStockItem>,
-    /// 4 连板
+    /// 4 consecutive limit-ups.
     #[serde(default)]
     pub four_board: Vec<LadderStockItem>,
-    /// 5 连板
+    /// 5 consecutive limit-ups.
     #[serde(default)]
     pub five_board: Vec<LadderStockItem>,
-    /// 6 连板
+    /// 6 consecutive limit-ups.
     #[serde(default)]
     pub six_board: Vec<LadderStockItem>,
-    /// 7 板及以上
+    /// 7 consecutive limit-ups or more.
     #[serde(default)]
     pub seven_over: Vec<LadderStockItem>,
 }
@@ -510,64 +510,65 @@ impl LadderBoards {
     }
 }
 
-/// 连板天梯单个板位上的股票
+/// A stock sitting on one board level of the limit-up ladder.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct LadderStockItem {
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     pub thscode: crate::ThsCode,
-    /// 纯代码
+    /// Ticker code (without the exchange suffix).
     #[serde(default)]
     pub ticker: String,
-    /// 名称
+    /// Stock name.
     #[serde(default)]
     pub name: String,
-    /// 连板数
+    /// Number of consecutive limit-ups.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub board_num: u32,
-    /// 次一交易日是否继续封板，**最近一个交易日固定为 `null`**（尚无次日数据）
+    /// Whether the stock keeps its seal on the next trading day;
+    /// **always `null` for the most recent trading day** (no next-day data exists yet).
     #[serde(default)]
     pub seal_nextday: Option<bool>,
-    /// 封板强度等级
+    /// Sealing strength level.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub sign_level: u32,
 }
 
-/// 连板天梯单日矩阵
+/// Single-day matrix of the limit-up ladder.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct LadderDayItem {
-    /// 交易日期 `yyyyMMdd`（**无分隔符**）
+    /// Trading date, `yyyyMMdd` (**no separators**).
     #[serde(default)]
     pub date: String,
-    /// 六个板位的股票列表
+    /// Stock lists for the six board levels.
     #[serde(default)]
     pub boards: LadderBoards,
 }
 
-/// 各板位的高度上限
+/// Height caps for each board level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct LadderBoardCaps {
-    /// 2 连板上限
+    /// Height cap at the 2 consecutive limit-ups level.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub two_board: Option<u32>,
-    /// 3 连板上限
+    /// Height cap at the 3 consecutive limit-ups level.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub three_board: Option<u32>,
-    /// 4 连板上限
+    /// Height cap at the 4 consecutive limit-ups level.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub four_board: Option<u32>,
-    /// 5 连板上限
+    /// Height cap at the 5 consecutive limit-ups level.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub five_board: Option<u32>,
-    /// 6 连板上限
+    /// Height cap at the 6 consecutive limit-ups level.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub six_board: Option<u32>,
-    /// 7 板及以上上限
+    /// Height cap at the 7-or-more consecutive limit-ups level.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub seven_over: Option<u32>,
 }
 
 impl LadderBoardCaps {
-    /// 按键取上限
+    /// Returns the height cap for a given board-level key.
     #[must_use]
     pub fn get(&self, key: LadderBoardKey) -> Option<u32> {
         match key {
@@ -581,47 +582,47 @@ impl LadderBoardCaps {
     }
 }
 
-/// 连板天梯的统计窗口
+/// Statistics window of the limit-up ladder.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct LadderWindow {
-    /// 窗口长度（交易日数）
+    /// Window length (number of trading days).
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub length: u32,
-    /// 窗口内的交易日序列，`yyyyMMdd`
+    /// Trading-day sequence within the window, `yyyyMMdd`.
     #[serde(default = "Vec::new")]
     pub date_list: Vec<String>,
-    /// 各板位高度上限
+    /// Height caps for each board level.
     #[serde(default)]
     pub board_caps: LadderBoardCaps,
 }
 
-/// 连板天梯数据容器
+/// Container for limit-up ladder data.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct LimitUpLadderData {
-    /// 数据就绪时间
+    /// Time when the data became ready.
     #[serde(default)]
     pub timestamp: Option<crate::TimestampMs>,
-    /// 统计窗口
+    /// Statistics window.
     #[serde(default)]
     pub window: LadderWindow,
-    /// 逐日矩阵
+    /// Day-by-day matrix.
     #[serde(default = "Vec::new")]
     pub item: Vec<LadderDayItem>,
 }
 
-/// 热榜排名变化方向
+/// Rank movement direction on the hot stock list.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "lowercase")]
 pub enum RankTrendDirection {
-    /// 排名上升
+    /// Ranking moved up.
     Up,
-    /// 排名下降
+    /// Ranking moved down.
     Down,
-    /// 持平
+    /// Ranking unchanged.
     Flat,
-    /// 无法判定（新上榜等）
+    /// Movement undeterminable (newly listed, etc.).
     #[default]
     Unknown,
 }
@@ -650,34 +651,36 @@ impl crate::http_client::QueryValue for RankTrendDirection {
     }
 }
 
-/// 飙升榜 / 热股榜单条目
+/// Entry in the skyrocket list / hot stock list.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct HotStockRankItem {
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     pub thscode: crate::ThsCode,
-    /// 纯代码
+    /// Ticker code (without the exchange suffix).
     #[serde(default)]
     pub ticker: String,
-    /// 名称
+    /// Stock name.
     #[serde(default)]
     pub name: String,
-    /// 名次（1 起）
+    /// Rank (1-based).
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub rank: u32,
-    /// 热度值，**保留上游原始字符串**（可能是 `"123.4万"` 一类带单位的形态，
-    /// 强转 f64 会丢信息），需要数值时用 [`Self::heat_f64`] 尽力解析
+    /// Heat value, kept as the **raw upstream string** (it may carry a unit like
+    /// `"123.4万"`, and coercing it to f64 would lose information). Use
+    /// [`Self::heat_f64`] for a best-effort numeric parse.
     #[serde(default)]
     pub heat: String,
-    /// 排名变化绝对值；上游缺失时为 `null`
+    /// Absolute rank change; `null` when missing upstream.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub rank_change: Option<u32>,
-    /// 排名趋势；上游新增取值时为 `None`
+    /// Rank trend; `None` for values newly added upstream.
     #[serde(default, with = "lenient_enum")]
     pub rank_trend: Option<RankTrendDirection>,
 }
 
 impl HotStockRankItem {
-    /// 从 [`Self::heat`] 中尽力提取数值（保留「万」为 ×1e4 语义）
+    /// Best-effort numeric extraction from [`Self::heat`], interpreting the `万`
+    /// (ten-thousand) unit as ×1e4.
     #[must_use]
     pub fn heat_f64(&self) -> Option<f64> {
         let raw = self.heat.trim().trim_end_matches('%');
@@ -691,95 +694,96 @@ impl HotStockRankItem {
     }
 }
 
-/// 飙升榜 / 热股榜单容器（固定 Top30）
+/// Skyrocket list / hot stock list container (fixed Top 30).
 pub type HotStockListData = ItemList<HotStockRankItem>;
 
-/// 历史热股排行条目
+/// Entry in the historical hot stock ranking.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct HistoryHotStockItem {
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     pub thscode: crate::ThsCode,
-    /// 纯代码
+    /// Ticker code (without the exchange suffix).
     #[serde(default)]
     pub ticker: String,
-    /// 名称
+    /// Stock name.
     #[serde(default)]
     pub name: String,
-    /// 名次
+    /// Rank.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub rank: u32,
 }
 
-/// 历史热股排行容器。
+/// Container for the historical hot stock ranking.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct HotStockHistoryData {
-    /// 查询自然日 `yyyy-MM-dd`
+    /// Queried calendar day, `yyyy-MM-dd`.
     #[serde(default)]
     pub date: Option<String>,
-    /// 查询自然日上海零点毫秒戳
+    /// Millisecond timestamp of midnight in Shanghai on the queried calendar day.
     #[serde(default)]
     pub date_ms: Option<crate::TimestampMs>,
-    /// 榜单（最多 30 条）
+    /// Ranking list (at most 30 entries).
     #[serde(default = "Vec::new")]
     pub item: Vec<HistoryHotStockItem>,
 }
 
-/// 个股排名走势点位
+/// One point in a stock's rank trend series.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RankTrendPoint {
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     pub thscode: crate::ThsCode,
-    /// 纯代码
+    /// Ticker code (without the exchange suffix).
     #[serde(default)]
     pub ticker: String,
-    /// 自然日 `yyyy-MM-dd`
+    /// Calendar day, `yyyy-MM-dd`.
     #[serde(default)]
     pub date: Option<String>,
-    /// 该自然日上海零点毫秒戳
+    /// Millisecond timestamp of midnight in Shanghai on that calendar day.
     #[serde(default)]
     pub date_ms: Option<crate::TimestampMs>,
-    /// 当日名次
+    /// Rank on that day.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub rank: u32,
 }
 
-/// 个股排名走势容器。`timestamp` 为**起始**自然日的上海零点毫秒戳
+/// Container for a stock's rank trend series. `timestamp` is the millisecond
+/// timestamp of midnight in Shanghai on the **starting** calendar day.
 pub type RankTrendData = ItemList<RankTrendPoint>;
 
-/// 个股异动原因条目
+/// Per-stock anomaly reason entry.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct AnomalyAnalysisItem {
-    /// 股票名称
+    /// Stock name.
     #[serde(default)]
     pub stock_name: String,
-    /// 异动解读正文
+    /// Anomaly interpretation text.
     #[serde(default)]
     pub analysis_content: String,
-    /// 关键词列表
+    /// List of keywords.
     #[serde(default = "Vec::new")]
     pub keyword_list: Vec<String>,
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     pub thscode: crate::ThsCode,
-    /// 异动标签的展示名（中文，非 [`AnomalyTag`] 的字面量）
+    /// Display name of the anomaly tag (Chinese text, not the [`AnomalyTag`] literal).
     #[serde(default)]
     pub tag_name: String,
 }
 
-/// 个股异动原因容器
+/// Container for per-stock anomaly reasons.
 pub type AnomalyAnalysisData = ItemList<AnomalyAnalysisItem>;
 
-/// 榜单类型（龙虎榜）
+/// Board type (Dragon-Tiger list).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum BoardType {
-    /// 全部（`all`）
+    /// All boards (`all`).
     #[default]
     All,
-    /// 机构榜（`org`）
+    /// Institutional board (`org`).
     Org,
-    /// 游资榜（`hot_money`）
+    /// Hot money board (`hot_money`).
     HotMoney,
 }
 
@@ -806,118 +810,119 @@ impl crate::http_client::QueryValue for BoardType {
     }
 }
 
-/// 概念引用（龙虎榜 `concept_list` 的元素）
+/// Concept reference (element of the Dragon-Tiger list `concept_list`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ConceptRef {
-    /// 概念名称
+    /// Concept name.
     #[serde(default)]
     pub name: String,
 }
 
-/// 龙虎榜个股维度条目
+/// Per-stock entry on the Dragon-Tiger list.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct DragonTigerStockItem {
-    /// 完整代码
+    /// Full stock code (with exchange suffix).
     #[serde(default)]
     pub thscode: Option<crate::ThsCode>,
-    /// 纯代码
+    /// Ticker code (without the exchange suffix).
     #[serde(default)]
     pub ticker: String,
-    /// 名称
+    /// Stock name.
     #[serde(default)]
     pub name: String,
-    /// 所属概念列表
+    /// Concepts the stock belongs to.
     #[serde(default = "Vec::new")]
     pub concept_list: Vec<ConceptRef>,
-    /// 当日涨跌幅，**小数形式**（`0.0998` = +9.98%）
+    /// Daily price change, **decimal form** (`0.0998` = +9.98%).
     #[serde(default)]
     pub change: f64,
-    /// 净买入金额（元）
+    /// Net buy amount (CNY).
     #[serde(default)]
     pub net_value: f64,
-    /// 净买入占比，**小数形式**（同 [`Self::change`]，非百分数）
+    /// Net buy ratio, **decimal form** (same as [`Self::change`], not a percentage).
     #[serde(default)]
     pub net_rate: f64,
-    /// 同花顺人气排名，越小越靠前
+    /// THS (Tonghuashun) popularity rank; smaller means higher popularity.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub hot_rank: u32,
-    /// 龙虎榜买入金额（元）
+    /// Dragon-Tiger list buy amount (CNY).
     #[serde(default)]
     pub buy_value: f64,
-    /// 龙虎榜卖出金额（元）
+    /// Dragon-Tiger list sell amount (CNY).
     #[serde(default)]
     pub sell_value: f64,
-    /// 上榜原因
+    /// Reason for making the list.
     #[serde(default)]
     pub limit_reason: Option<String>,
-    /// 上榜区间天数：`1` = 当日榜，`3` = 三日榜
+    /// Listing window in days: `1` = daily board, `3` = three-day board.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub range_days: u32,
-    /// 机构净买入（元），仅机构相关榜单返回
+    /// Institutional net buy (CNY); returned only on institution-related boards.
     #[serde(default)]
     pub org_net_value: Option<f64>,
-    /// 机构净买入占比，**小数形式**
+    /// Institutional net buy ratio, **decimal form**.
     #[serde(default)]
     pub org_net_rate: Option<f64>,
-    /// 机构买入笔数
+    /// Number of institutional buy transactions.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub org_buy_num: Option<u32>,
-    /// 机构卖出笔数
+    /// Number of institutional sell transactions.
     #[serde(default, deserialize_with = "lenient_int::optional")]
     pub org_sell_num: Option<u32>,
-    /// 成交金额（元）
+    /// Traded amount (CNY).
     #[serde(default)]
     pub amount: Option<f64>,
-    /// 游资净买入（元）
+    /// Hot money net buy (CNY).
     #[serde(default)]
     pub hot_money_net_value: Option<f64>,
-    /// 游资净买入占比，**小数形式**
+    /// Hot money net buy ratio, **decimal form**.
     #[serde(default)]
     pub hot_money_net_rate: Option<f64>,
-    /// 游资席位净买入（元）
+    /// Hot money seat net buy (CNY).
     #[serde(default)]
     pub hot_money_item_net_value: Option<f64>,
-    /// 游资席位净买入占比，**小数形式**
+    /// Hot money seat net buy ratio, **decimal form**.
     #[serde(default)]
     pub hot_money_item_net_rate: Option<f64>,
 }
 
-/// 龙虎榜游资维度聚合条目
+/// Hot money aggregate entry on the Dragon-Tiger list.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct DragonTigerHotMoneyItem {
-    /// 游资（营业部）名称
+    /// Hot money (brokerage branch) name.
     #[serde(default)]
     pub name: String,
-    /// 聚合净买入金额（元）
+    /// Aggregated net buy amount (CNY).
     #[serde(default)]
     pub buying: f64,
-    /// 关联股票
+    /// Related stocks.
     #[serde(default = "Vec::new")]
     pub rows: Vec<DragonTigerStockItem>,
 }
 
-/// 龙虎榜数据容器
+/// Container for Dragon-Tiger list data.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct DragonTigerListData {
-    /// 目标交易日上海零点毫秒戳
+    /// Millisecond timestamp of midnight in Shanghai on the target trading day.
     #[serde(default)]
     pub timestamp: Option<crate::TimestampMs>,
-    /// 榜单类型回显；上游新增类型时为 `None`
+    /// Echo of the requested board type; `None` for types newly added upstream.
     #[serde(default, with = "lenient_enum")]
     pub board_type: Option<BoardType>,
-    /// 目标交易日 `yyyy-MM-dd`
+    /// Target trading day, `yyyy-MM-dd`.
     #[serde(default)]
     pub trade_date: Option<String>,
-    /// 上游记录数（同一股票可同时出现在当日榜与 3 日榜，故 ≥ [`Self::stock_count`]）
+    /// Upstream record count (the same stock can appear on both the daily and the
+    /// 3-day boards, so this is ≥ [`Self::stock_count`]).
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub count: u32,
-    /// 股票去重数量
+    /// Number of unique stocks.
     #[serde(default, deserialize_with = "lenient_int::number")]
     pub stock_count: u32,
-    /// 股票维度榜单，查询 `hot_money` 榜时为**空数组**
+    /// Per-stock board; an **empty array** when querying the `hot_money` board.
     #[serde(default = "Vec::new")]
     pub stock_items: Vec<DragonTigerStockItem>,
-    /// 游资维度聚合榜单，普通榜时为**空数组**
+    /// Hot money aggregate board; an **empty array** for regular boards.
     #[serde(default = "Vec::new")]
     pub hot_money_items: Vec<DragonTigerHotMoneyItem>,
 }

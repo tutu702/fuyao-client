@@ -33,20 +33,20 @@ pub use special::{
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum AssetType {
-    /// A 股（`a-share`）。
+    /// A-shares (`a-share`).
     AShare,
-    /// A 股指数（`a-share-index`）。
+    /// A-share indices (`a-share-index`).
     AShareIndex,
-    /// 场外基金（`fund-otc`）。
+    /// Over-the-counter (off-exchange) funds (`fund-otc`).
     FundOtc,
-    /// 场内 ETF（`fund-etf`）。
+    /// Exchange-traded ETFs (`fund-etf`).
     FundEtf,
-    /// 场内 LOF（`fund-lof`）。
+    /// Exchange-traded LOFs (`fund-lof`).
     FundLof,
 }
 
 impl AssetType {
-    /// 上游的字面量表示。
+    /// The upstream literal representation.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -79,15 +79,15 @@ impl From<AssetType> for OneOrMany<AssetType> {
     }
 }
 
-/// 交易所后缀
+/// Exchange suffix
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum Exchange {
-    /// 上交所。
+    /// Shanghai Stock Exchange.
     SH,
-    /// 深交所。
+    /// Shenzhen Stock Exchange.
     SZ,
-    /// 北交所。
+    /// Beijing Stock Exchange.
     BJ,
 }
 

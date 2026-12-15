@@ -10,7 +10,7 @@ use crate::types::{
 };
 use crate::{Error, Result};
 
-/// 个股排名走势入参
+/// Parameters for a stock's hot-list rank trend
 #[derive(Debug, Clone)]
 pub struct RankTrendParams {
     thscode: ThsCode,
@@ -34,7 +34,7 @@ impl RankTrendParams {
     }
 }
 
-/// 龙虎榜入参
+/// Parameters for the Dragon-Tiger list
 #[derive(Debug, Clone, Copy, Default)]
 pub struct DragonTigerParams {
     board_type: Option<BoardType>,
@@ -42,22 +42,22 @@ pub struct DragonTigerParams {
 }
 
 impl DragonTigerParams {
-    /// 默认参数：`all` 榜、最近交易日
+    /// Default parameters: the `all` board, most recent trading day
     #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// 榜单类型，省略时不发送，服务端取 [`BoardType::All`]。
+    /// Board type; when omitted the parameter is not sent and the server uses [`BoardType::All`].
     #[must_use]
     pub fn with_board_type(mut self, t: BoardType) -> Self {
         self.board_type = Some(t);
         self
     }
 
-    /// 目标交易日。
+    /// Target trading day.
     ///
-    /// 省略时：今天为交易日则取**上一交易日**，否则取今天之前最近的交易日
+    /// When omitted: if today is a trading day, **the previous trading day** is used; otherwise the most recent trading day before today
     #[must_use]
     pub fn with_date(mut self, d: DateStr) -> Self {
         self.date = Some(d);
@@ -75,11 +75,11 @@ impl SpecialDataResource {
         Self { http }
     }
 
-    /// 涨停股票池
+    /// Limit-up stock pool
     ///
     /// `GET /api/a-share/special-data/limit-up-pool`
     ///
-    /// 默认排序字段 `last_price`。
+    /// Default sort field: `last_price`.
     ///
     pub async fn limit_up_pool(&self, q: &PoolQuery<LimitUpSortField>) -> Result<LimitUpPoolData> {
         self.http
@@ -87,7 +87,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 跌停股票池，默认排序字段 `last_limit_time`
+    /// Limit-down stock pool; default sort field `last_limit_time`
     ///
     /// `GET /api/a-share/special-data/limit-down-pool`
     ///
@@ -100,7 +100,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 炸板股票池，默认排序字段 `price_change_ratio_pct`
+    /// Limit-break stock pool (stocks that lost their limit-up intraday); default sort field `price_change_ratio_pct`
     ///
     /// `GET /api/a-share/special-data/limit-break-pool`
     ///
@@ -113,7 +113,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 连板天梯：近 30 个交易日的「日期 × 板位」矩阵
+    /// Limit-up ladder: a "date × consecutive limit-up tier" matrix over the last 30 trading days
     ///
     /// `GET /api/a-share/special-data/limit-up-ladder`
     ///
@@ -126,7 +126,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 飙升榜 Top30
+    /// Skyrocket list: top 30 surging stocks
     ///
     /// `GET /api/a-share/special-data/skyrocket-list`
     ///
@@ -138,7 +138,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// A 股热股榜单 Top30
+    /// A-share hot stock list: top 30
     ///
     /// `GET /api/a-share/special-data/hot-stock-list`
     ///
@@ -150,7 +150,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 历史热股排行（按自然日，最多 30 条）
+    /// Historical hot stock ranking (per calendar day, at most 30 rows)
     ///
     /// `GET /api/a-share/special-data/hot-stock-list-history`
     ///
@@ -162,7 +162,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 个股排名走势（一段自然日窗口内的热榜排名，不做 Top30 截断）
+    /// Per-stock rank trend: hot-list ranks over a calendar-day window, with no top-30 truncation
     ///
     /// `GET /api/a-share/special-data/hot-stock-rank-trend`
     ///
@@ -176,7 +176,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 当日个股异动原因列表，可按标签过滤（**OR** 关系，上游大小写不敏感）
+    /// Today's abnormal fluctuation list with reasons, optionally filtered by tags (**OR** semantics; the upstream is case-insensitive)
     ///
     /// `GET /api/a-share/special-data/anomaly-analysis-list`
     ///
@@ -193,7 +193,7 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 按股票批量查当日异动原因
+    /// Look up today's abnormal fluctuations for multiple stocks at once
     ///
     /// `GET /api/a-share/special-data/anomaly-analysis-stock`
     ///
@@ -225,8 +225,8 @@ impl SpecialDataResource {
             .await
     }
 
-    /// 龙虎榜。一个端点覆盖全部 / 机构 / 游资三种榜（`board_type` 区分），
-    /// 固定全量返回、不分页
+    /// Dragon-Tiger list. A single endpoint covers all three boards — all / institutional /
+    /// hot money (selected by `board_type`) — and always returns the full list, with no pagination
     ///
     /// `GET /api/a-share/special-data/dragon-tiger-list`
     ///
@@ -243,7 +243,7 @@ impl SpecialDataResource {
     }
 }
 
-/// 把 [`PoolQuery`] 摊平为 query pairs
+/// Flattens a [`PoolQuery`] into query pairs
 fn pool_pairs<S: QueryValue>(q: &PoolQuery<S>) -> QueryPairs {
     let mut pairs = QueryPairs::new();
     if let Some(date) = q.date_ref() {

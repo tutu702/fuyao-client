@@ -9,46 +9,60 @@ use crate::{
     resources::{AShareDomain, MetaResource},
 };
 
+/// Entry point of the SDK: a cheap-to-clone, thread-safe handle to the Fuyao API.
+///
+/// Construct with [`FuyaoClient::new`] or [`ClientBuilder`]. The inner HTTP client
+/// is behind an `Arc`, so clones share one connection pool and can be moved freely
+/// across tasks.
 #[derive(Debug, Clone)]
 pub struct FuyaoClient {
     http: Arc<HttpClient>,
 }
 
 impl FuyaoClient {
+    /// Creates a client with default settings (see [`ClientBuilder`]).
+    ///
+    /// Fails only on invalid configuration, e.g. an empty API key — see [`Error::InvalidConfig`].
     pub fn new(api_key: impl Into<String>) -> Result<Self> {
         Self::builder(api_key).build()
     }
 
+    /// Returns a [`ClientBuilder`] for customizing base URL, timeouts and TLS options.
     #[must_use]
     pub fn builder(api_key: impl Into<String>) -> ClientBuilder {
         ClientBuilder::new(api_key)
     }
 
-    /// 元信息域：标的检索
+    /// Meta domain: ticker search and listing.
     #[must_use]
     pub fn meta(&self) -> MetaResource {
         MetaResource::new(Arc::clone(&self.http))
     }
 
-    /// A 股域：行情、除复权、财务、日历、估值、集合竞价
+    /// A-share domain: prices, corporate actions, financials, calendar and valuations.
     #[must_use]
     pub fn a_share(&self) -> AShareDomain {
         AShareDomain::new(Arc::clone(&self.http))
     }
 
-    /// 同花顺指数域：目录、成分股、行情快照与历史 K 线
+    /// THS index domain: index catalog, constituents, snapshots and historical K-lines.
     #[must_use]
     pub fn index(&self) -> IndexResource {
         IndexResource::new(Arc::clone(&self.http))
     }
 
-    /// 特色数据域：涨跌停池、连板天梯、热榜、异动、龙虎榜
+    /// Special-data domain: limit-up/down pools, consecutive limit-up ladder,
+    /// hot stock lists, abnormal-fluctuation analysis and the Dragon-Tiger list.
     #[must_use]
     pub fn special_data(&self) -> SpecialDataResource {
         SpecialDataResource::new(Arc::clone(&self.http))
     }
 }
 
+/// Builder for [`FuyaoClient`].
+///
+/// All options are validated in [`ClientBuilder::build`]; configuration mistakes
+/// surface as [`Error::InvalidConfig`] instead of failing on the first request.
 #[derive(Debug, Clone)]
 pub struct ClientBuilder {
     api_key: String,
@@ -59,6 +73,7 @@ pub struct ClientBuilder {
 }
 
 impl ClientBuilder {
+    /// Starts a builder with the given API key and default options.
     pub fn new(api_key: impl Into<String>) -> Self {
         Self {
             api_key: api_key.into(),
@@ -69,24 +84,38 @@ impl ClientBuilder {
         }
     }
 
+    /// Overrides the API base URL. Must be an `http` or `https` URL; validated in [`build`](Self::build).
+    ///
+    /// Defaults to the public endpoint `https://fuyao.aicubes.cn`.
     #[must_use]
     pub fn base_url(mut self, url: impl Into<String>) -> Self {
         self.base_url = url.into();
         self
     }
 
+    /// Sets the per-request timeout. Defaults to 30s; must be non-zero.
+    ///
+    /// The connect timeout is `min(timeout, 10s)`.
     #[must_use]
     pub fn timeout(mut self, d: Duration) -> Self {
         self.timeout = d;
         self
     }
 
+    /// Reserved minimum interval between requests. **Not yet wired into the HTTP
+    /// layer** — add your own throttling (e.g. `tokio::time::sleep`) in batch loops.
     #[must_use]
     pub fn interval(mut self, d: Duration) -> Self {
         self.interval = d;
         self
     }
 
+    /// Validates the configuration and constructs the [`FuyaoClient`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::InvalidConfig`] if the API key is empty, the timeout is zero,
+    /// the base URL is invalid, or the underlying HTTP client cannot be built.
     pub fn build(self) -> Result<FuyaoClient> {
         if self.api_key.trim().is_empty() {
             return Err(Error::InvalidConfig(
