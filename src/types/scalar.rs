@@ -68,6 +68,11 @@ impl CodeList {
     }
 
     #[must_use]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -113,6 +118,28 @@ impl<T> OneOrMany<T> {
     pub fn one(value: T) -> Self {
         Self(vec![value])
     }
+
+    /// 列表形态
+    #[must_use]
+    pub fn many(values: impl IntoIterator<Item = T>) -> Self {
+        Self(values.into_iter().collect())
+    }
+
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// 是否为空
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// 按引用迭代，避免克隆
+    pub fn iter(&self) -> impl Iterator<Item = &T> {
+        self.0.iter()
+    }
 }
 
 impl<T> From<Vec<T>> for OneOrMany<T> {
@@ -135,9 +162,24 @@ impl<T: crate::http_client::QueryValue> crate::http_client::QueryValue for OneOr
 pub struct TimestampMs(i64);
 
 impl TimestampMs {
-    /// 从毫秒时间戳构造（上游按 `Asia/Shanghai` 语义解释）
+    /// 当前时刻
     #[must_use]
-    pub const fn new(ms: i64) -> Self {
+    pub fn now() -> Self {
+        Self(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                // u128 → i64：先经 u64 收敛，超界时钳位而非截断。
+                .map_or(0, |d| {
+                    u64::try_from(d.as_millis())
+                        .and_then(i64::try_from)
+                        .unwrap_or(i64::MAX)
+                }),
+        )
+    }
+
+    /// 由毫秒数直接构造
+    #[must_use]
+    pub const fn from_millis(ms: i64) -> Self {
         Self(ms)
     }
 
@@ -195,6 +237,57 @@ impl<'de> serde::Deserialize<'de> for TimestampMs {
         deserializer.deserialize_any(V)
     }
 }
+
+impl std::fmt::Display for TimestampMs {
+    /// ISO-8601 UTC。无 `chrono` 依赖，用 days-from-civil 算法（Howard Hinnant）
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let secs = self.0.div_euclid(1000);
+        let millis = self.0.rem_euclid(1000);
+        let days = secs.div_euclid(86_400);
+        let tod = secs.rem_euclid(86_400);
+        let (y, m, d) = civil_from_days(days);
+        write!(
+            f,
+            "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}",
+            tod / 3600,
+            (tod % 3600) / 60,
+            tod % 60
+        )?;
+        if millis != 0 {
+            write!(f, ".{millis:03}")?;
+        }
+        f.write_str("Z")
+    }
+}
+
+const fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    // MSRV 1.85 下 `i64::from(bool)` 尚非 const，故显式分支。
+    let y = y - if m <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = if m > 2 { m - 3 } else { m + 9 };
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    (y, m as u32, d as u32)
+}
+
+/// 上海时区（UTC+8，无夏令时）相对 UTC 的偏移毫秒。
+const SHANGHAI_OFFSET_MS: i64 = 8 * 3_600 * 1_000;
+const DAY_MS: i64 = 86_400 * 1_000;
 
 /// 财报报告期 `yyyy-N`。
 ///
@@ -360,11 +453,40 @@ impl crate::http_client::QueryValue for ReportLimit {
     }
 }
 
+/// 涨跌停池的单页条数，构造期保证 `[1, 200]`
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PoolSize(u16);
+
+impl PoolSize {
+    /// 上界
+    pub const MAX: u16 = 200;
+
+    pub fn new(n: u16) -> Result<Self, Error> {
+        if n == 0 || n > Self::MAX {
+            return Err(Error::invalid(
+                "PoolSize",
+                format!("size must be within [1, {}]", Self::MAX),
+            ));
+        }
+        Ok(Self(n))
+    }
+
+    /// 条数值
+    #[must_use]
+    pub const fn get(self) -> u16 {
+        self.0
+    }
+}
+
+impl crate::http_client::QueryValue for PoolSize {
+    fn to_query_string(&self) -> String {
+        self.0.to_string()
+    }
+}
+
 pub mod lenient_enum {
     use serde::Deserialize;
-    /// # Errors
-    ///
-    /// 仅当输入不是合法的 JSON 时才报错；无法识别的枚举值会被静默降级为 `None`
+
     pub fn deserialize<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
     where
         T: serde::de::DeserializeOwned,
@@ -380,9 +502,6 @@ pub mod lenient_enum {
     /// 序列化时按 `T` 自身的 `Serialize` 输出；`None` 跳过由字段上的
     /// `skip_serializing_if` 负责
     ///
-    /// # Errors
-    ///
-    /// 委托给 `T` 的序列化实现
     pub fn serialize<S, T>(value: &Option<T>, serializer: S) -> Result<S::Ok, S::Error>
     where
         T: serde::Serialize,
@@ -456,6 +575,22 @@ impl DateStr {
         }
 
         Ok(Self { year, month, day })
+    }
+
+    /// 该自然日在 **Asia/Shanghai** 的零点毫秒戳
+    ///
+    /// ```
+    /// use fuyao_client::DateStr;
+    ///
+    /// let ms = DateStr::new(2025, 1, 1)?.at_shanghai_midnight();
+    /// assert_eq!(ms.as_millis(), 1_735_660_800_000);
+    /// # Ok::<(), fuyao_client::Error>(())
+    /// ```
+    #[must_use]
+    pub const fn at_shanghai_midnight(self) -> TimestampMs {
+        let days = days_from_civil(self.year as i64, self.month as i64, self.day as i64);
+        // 上海零点 = 该日 UTC 零点减去 8 小时。
+        TimestampMs::from_millis(days * DAY_MS - SHANGHAI_OFFSET_MS)
     }
 }
 

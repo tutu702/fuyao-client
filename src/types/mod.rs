@@ -3,6 +3,7 @@ mod common;
 mod index;
 mod meta;
 mod scalar;
+mod special;
 
 pub use a_share::{
     AdjustMode, AdjustmentFactorsData, BalanceSheetItem, CashFlowStatementItem,
@@ -14,8 +15,17 @@ pub use common::{ItemList, PagedList};
 pub use index::{IndexConstituentItem, IndexListData, ThsIndexListItem, ThsIndexTag};
 pub use meta::{TickerItem, TickerListData};
 pub use scalar::{
-    CodeList, DateStr, OneOrMany, Quarter, ReportLimit, ReportPeriod, ThsCode, TimestampMs,
-    lenient_enum, lenient_int,
+    CodeList, DateStr, OneOrMany, PoolSize, Quarter, ReportLimit, ReportPeriod, ThsCode,
+    TimestampMs, lenient_enum, lenient_int,
+};
+pub use special::{
+    AnomalyAnalysisData, AnomalyAnalysisItem, AnomalyTag, BoardType, ConceptRef,
+    DragonTigerHotMoneyItem, DragonTigerListData, DragonTigerStockItem, HistoryHotStockItem,
+    HotPeriod, HotStockHistoryData, HotStockListData, HotStockRankItem, LadderBoardCaps,
+    LadderBoardKey, LadderBoards, LadderDayItem, LadderStockItem, LadderWindow, LimitBreakPoolData,
+    LimitBreakQuery, LimitBreakSortField, LimitDownPoolData, LimitDownQuery, LimitDownSortField,
+    LimitUpLadderData, LimitUpPoolData, LimitUpPoolItem, LimitUpQuery, LimitUpSortField, PoolPage,
+    PoolPagination, PoolQuery, RankTrendData, RankTrendDirection, RankTrendPoint, SortOrder,
 };
 
 #[derive(

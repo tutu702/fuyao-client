@@ -3,7 +3,7 @@ use std::{sync::Arc, time::Duration};
 use url::Url;
 
 use crate::{
-    IndexResource,
+    IndexResource, SpecialDataResource,
     error::{Error, Result},
     http_client::{DEFAULT_BASE_URL, DEFAULT_TIMEOUT, client::HttpClient},
     resources::{AShareDomain, MetaResource},
@@ -31,7 +31,6 @@ impl FuyaoClient {
     }
 
     /// A 股域：行情、除复权、财务、日历、估值、集合竞价
-    ///
     #[must_use]
     pub fn a_share(&self) -> AShareDomain {
         AShareDomain::new(Arc::clone(&self.http))
@@ -41,6 +40,12 @@ impl FuyaoClient {
     #[must_use]
     pub fn index(&self) -> IndexResource {
         IndexResource::new(Arc::clone(&self.http))
+    }
+
+    /// 特色数据域：涨跌停池、连板天梯、热榜、异动、龙虎榜
+    #[must_use]
+    pub fn special_data(&self) -> SpecialDataResource {
+        SpecialDataResource::new(Arc::clone(&self.http))
     }
 }
 

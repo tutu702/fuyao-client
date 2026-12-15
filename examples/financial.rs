@@ -362,7 +362,7 @@ fn parse_date_ms(s: &str) -> Result<TimestampMs, Error> {
     if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
         return Err(bad());
     }
-    Ok(TimestampMs::new(
+    Ok(TimestampMs::from_millis(
         days_from_civil(y, m, d) * 86_400_000 - 8 * 3_600_000,
     ))
 }

@@ -1,6 +1,7 @@
 mod a_share;
 mod index;
 mod meta;
+mod special_data;
 
 pub use a_share::{
     AShareDomain, FinancialStatementParams, FinancialsResource, HistoricalParams, PricesResource,
@@ -8,6 +9,7 @@ pub use a_share::{
 };
 pub use index::{IndexHistoricalParams, IndexResource};
 pub use meta::{ListTickersParams, MetaResource, SearchParams};
+pub use special_data::{DragonTigerParams, RankTrendParams, SpecialDataResource};
 
 /// K 线历史区间的上游硬上限：**10 个自然年**，超出返回 `code=1003`
 ///
