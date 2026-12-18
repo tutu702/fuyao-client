@@ -1,6 +1,6 @@
 [package]
 name = "fuyao-client"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Unofficial Rust SDK for the THS (Tonghuashun) Fuyao financial data API: A-share prices, financials, indices and special data"
