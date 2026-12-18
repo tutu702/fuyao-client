@@ -2,17 +2,22 @@ use serde::de::DeserializeOwned;
 use std::time::Duration;
 
 use super::query::QueryPairs;
+use super::rate::RateLimiter;
 use crate::{
     error::{Error, Result},
     http_client::{response::Response, snippet_of},
 };
 
-#[derive(Debug, Clone)]
+#[cfg(feature = "tracing")]
+use tracing::Instrument as _;
+
+#[derive(Debug)]
 pub struct HttpClient {
     http: reqwest::Client,
     base_url: url::Url,
     api_key: String,
     timeout: Duration,
+    limiter: RateLimiter,
 }
 
 impl HttpClient {
@@ -21,13 +26,28 @@ impl HttpClient {
         base_url: url::Url,
         api_key: String,
         timeout: Duration,
+        interval: Duration,
     ) -> Self {
         Self {
             http,
             base_url,
             api_key,
             timeout,
+            limiter: RateLimiter::new(interval),
         }
+    }
+
+    pub(crate) fn base_url_str(&self) -> &str {
+        // Url::as_str keeps scheme/host/path; an empty query is not appended
+        self.base_url.as_str()
+    }
+
+    pub(crate) fn timeout(&self) -> Duration {
+        self.timeout
+    }
+
+    pub(crate) fn interval(&self) -> Duration {
+        self.limiter.interval()
     }
 
     pub(crate) async fn get<T: DeserializeOwned>(
@@ -43,10 +63,25 @@ impl HttpClient {
         path: &str,
         query: &QueryPairs,
     ) -> Result<Response<T>> {
+        if !path.starts_with('/') {
+            return Err(Error::invalid(
+                path,
+                "path must start with '/', e.g. \"/api/meta/tickers/search\"",
+            ));
+        }
+
         let url = self.build_url(path, query);
 
-        let fut = self.send_and_decode(path, &url);
+        // wait for a rate-limiter slot
+        self.limiter.acquire().await;
 
+        let fut = self.send_and_decode(path, &url);
+        #[cfg(feature = "tracing")]
+        let fut = fut.instrument(tracing::debug_span!(
+            "fuyao.request",
+            path,
+            url = %url.as_str()
+        ));
         fut.await
     }
 

@@ -73,6 +73,7 @@ fn demo() {
     let client = ClientBuilder::new("your-api-key")
         .base_url("https://fuyao.aicubes.cn") // 默认值，可指向自建网关
         .timeout(Duration::from_secs(30)) // 单次请求超时，默认 30s
+        .interval(Duration::from_millis(300)) // 全局最小请求间隔，默认 0（不限速）
         .build()
         .unwrap();
 }
@@ -82,7 +83,7 @@ fn demo() {
 |---|---|---|
 | `base_url` | `https://fuyao.aicubes.cn` | 必须为 http/https，构造期校验 |
 | `timeout` | 30s | 每请求超时；connect 超时取其与 10s 的较小值 |
-| `interval` | 0 | **暂未生效**，见下文限流注意事项 |
+| `interval` | 0（不限速） | 已生效：同一 client 内所有请求按此间隔串行排队，见下文限流注意事项 |
 
 认证方式：每个请求自动附带 `X-api-key` 头，无需手动设置。
 
@@ -91,14 +92,16 @@ fn demo() {
 ⚠ 上游对 QPS 敏感：批量取数过快会触发 `code=4001`，甚至**间歇返回空数据或 5003**（不报错、
 数据却缺失，比报错更危险）。建议请求间隔 200–500ms。
 
-当前 `ClientBuilder::interval` 仅为预留接口，**客户端尚未实施节流**——批量循环请自行
-`tokio::time::sleep`，直到该参数在 HTTP 层接线（见 Roadmap）。
+`ClientBuilder::interval` 已在 HTTP 层生效：设置后，同一个 client（含其所有 `Clone`）的
+请求会按该最小间隔自动排队发送，批量循环**无需**再自行 `sleep`（重复节流会使节奏翻倍）。
+注意两点作用域：限速按 client 实例计，进程内多个 client 各自独立；排队时间不计入
+`timeout`，单个请求的实际墙钟耗时上界约为「排队 + 超时」。
 
 ## Cargo 特性
 
 | 特性 | 说明 |
 |---|---|
-| `rustls-tls`（默认） | 纯 Rust TLS，免系统依赖 |
+| `rustls`（默认） | 纯 Rust TLS 栈 |
 | `native-tls` | 改用平台 TLS（OpenSSL / SChannel / Security.framework） |
 | `tracing` | 输出请求/响应日志，未启用时代码整体编译掉 |
 
@@ -146,7 +149,7 @@ cargo build --no-default-features --features native-tls
 - [x] 发布到 crates.io
 - [ ] A 股：集合竞价等剩余端点
 - [ ] 基金域（场内/场外）与全市场 Parquet 导出
-- [ ] HTTP 层接线 `interval` 节流
+- [x] HTTP 层接线 `interval` 节流
 
 ## 开发
 

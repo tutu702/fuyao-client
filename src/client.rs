@@ -57,6 +57,44 @@ impl FuyaoClient {
     pub fn special_data(&self) -> SpecialDataResource {
         SpecialDataResource::new(Arc::clone(&self.http))
     }
+
+    /// The effective base URL in use.
+    #[must_use]
+    pub fn base_url(&self) -> &str {
+        self.http.base_url_str()
+    }
+
+    /// The effective per-request timeout (excludes rate-limiter queueing).
+    #[must_use]
+    pub fn timeout(&self) -> Duration {
+        self.http.timeout()
+    }
+
+    /// The effective minimum interval between requests; [`Duration::ZERO`] means no throttling.
+    #[must_use]
+    pub fn interval(&self) -> Duration {
+        self.http.interval()
+    }
+
+    /// Raw GET escape hatch: sends a request to `path` (must start with `/`,
+    /// e.g. `"/api/meta/tickers/search"`) and decodes the response envelope
+    /// as [`Response<T>`], for endpoints not yet covered by the typed APIs.
+    pub async fn get_response<T: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+        query: &[(&str, &str)],
+    ) -> Result<crate::Response<T>> {
+        self.http.get_response(path, &Self::pairs_from(query)).await
+    }
+
+    /// Converts the caller's `(key, value)` slice into internal ordered pairs
+    fn pairs_from(query: &[(&str, &str)]) -> crate::http_client::QueryPairs {
+        let mut pairs = crate::http_client::QueryPairs::new();
+        for (k, v) in query {
+            pairs.push_owned(k, v);
+        }
+        pairs
+    }
 }
 
 /// Builder for [`FuyaoClient`].
@@ -95,18 +133,31 @@ impl ClientBuilder {
 
     /// Sets the per-request timeout. Defaults to 30s; must be non-zero.
     ///
-    /// The connect timeout is `min(timeout, 10s)`.
+    /// The connect timeout is `min(timeout, 10s)`. Note this bounds each **sent
+    /// request** only: time spent queueing behind [`interval`] throttling is not
+    /// counted, so a request's wall-clock latency can reach `queue + timeout`.
     #[must_use]
     pub fn timeout(mut self, d: Duration) -> Self {
         self.timeout = d;
         self
     }
 
-    /// Reserved minimum interval between requests. **Not yet wired into the HTTP
-    /// layer** — add your own throttling (e.g. `tokio::time::sleep`) in batch loops.
+    /// Enforces a minimum interval between the send moments of consecutive
+    /// requests. Enforced at the HTTP layer, shared by all clones of the same
+    /// client (per-`FuyaoClient`, not per-process); concurrent callers queue up.
+    /// `Duration::ZERO` (the default) disables throttling.
+    ///
+    /// Queue time does not count toward [`timeout`](Self::timeout).
     #[must_use]
     pub fn interval(mut self, d: Duration) -> Self {
         self.interval = d;
+        self
+    }
+
+    /// Injects a custom `reqwest::Client` (proxies, connection pool, TLS backend, etc.)
+    #[must_use]
+    pub fn reqwest_client(mut self, client: reqwest::Client) -> Self {
+        self.reqwest_client = Some(client);
         self
     }
 
@@ -157,7 +208,13 @@ impl ClientBuilder {
         };
 
         Ok(FuyaoClient {
-            http: Arc::new(HttpClient::new(http, parsed, self.api_key, self.timeout)),
+            http: Arc::new(HttpClient::new(
+                http,
+                parsed,
+                self.api_key,
+                self.timeout,
+                self.interval,
+            )),
         })
     }
 }

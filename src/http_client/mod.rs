@@ -1,5 +1,6 @@
 pub(crate) mod client;
 pub(crate) mod query;
+pub(crate) mod rate;
 pub(crate) mod response;
 
 pub(crate) use query::{QueryPairs, QueryValue};

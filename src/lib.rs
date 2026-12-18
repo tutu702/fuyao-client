@@ -46,8 +46,9 @@
 //! - **Structured errors** — [`Error`] distinguishes upstream business codes, HTTP
 //!   statuses and transport failures, and exposes [`Error::is_retryable`].
 //! - **Rate limiting** — the upstream is QPS-sensitive and may silently return
-//!   empty data under load; throttle batch loops yourself (~200–500 ms between
-//!   requests). [`ClientBuilder::interval`] is reserved but **not yet enforced**.
+//!   empty data under load. [`ClientBuilder::interval`] is enforced at the HTTP
+//!   layer (per client, ~200–500 ms recommended); you no longer need to throttle
+//!   batch loops yourself.
 
 mod client;
 mod error;
@@ -57,5 +58,6 @@ mod types;
 
 pub use client::{ClientBuilder, FuyaoClient};
 pub use error::{Error, ErrorCode, Result};
+pub use http_client::response::Response;
 pub use resources::*;
 pub use types::*;

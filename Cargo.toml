@@ -12,13 +12,13 @@ categories = ["api-bindings", "finance"]
 exclude = ["/request.log", "/.gitignore"]
 
 [features]
-default = ["rustls-tls"]
-rustls-tls = ["reqwest/rustls-tls"]
+default = ["rustls", "tracing"]
+rustls = ["reqwest/rustls"]
 native-tls = ["reqwest/native-tls"]
 tracing = ["dep:tracing"]
 
 [dependencies]
-reqwest = { version = "0.12", default-features = false, features = ["json"] }
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
 tokio = { version = "1", default-features = false, features = ["sync", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
